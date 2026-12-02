@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { displayId } from '@/lib/server/ids';
 import { PLAN, quote, isTier } from '@/lib/pricing';
 import { pricingColumns } from '@/lib/server/quotes';
+import { billingActive, providerAccountOrThrow } from '@/lib/server/billing';
 
 /**
  * El cliente acepta una oferta del tablero. Se crea la orden con el precio
@@ -26,6 +27,7 @@ export const POST = handle(async (request) => {
 
   const { data: provider } = await db.from('providers').select('tier, account_status').eq('id', offer.provider_id).single();
   if (provider?.account_status !== 'active') throw new HttpError(409, 'Este profesional no está disponible por ahora.');
+  if (billingActive()) await providerAccountOrThrow(offer.provider_id);
 
   // Visita de valoración u oferta con rango: el precio final se define después
   // de visitar. Aceptar no cobra nada; el profesional enviará su cotización.

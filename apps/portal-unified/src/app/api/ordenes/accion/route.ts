@@ -2,6 +2,7 @@ import { handle, readJson, requireCaller, HttpError } from '@/lib/server/http';
 import { supabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { loadOrder, refundOrder, releaseAdvance, cancelOpenPayment } from '@/lib/server/money';
 import { pricingColumns } from '@/lib/server/quotes';
+import { billingActive, providerAccountOrThrow } from '@/lib/server/billing';
 import { PLAN, quote, isTier, formatMxn } from '@/lib/pricing';
 
 type Action = 'aceptar' | 'rechazar' | 'iniciar' | 'terminar' | 'confirmar' | 'cancelar' | 'reportar' | 'cotizar' | 'aprobar' | 'pedir_otro_precio';
@@ -92,6 +93,8 @@ export const POST = handle(async (request) => {
       const { data: paid } = await db.from('payments').select('status')
         .eq('order_id', order.id).eq('kind', 'deposit').in('status', ['processing', 'succeeded']).maybeSingle();
       if (paid) throw new HttpError(409, 'El cliente ya está pagando esta cotización; ya no se puede cambiar.');
+
+      if (billingActive()) await providerAccountOrThrow(order.provider_id, 'provider');
 
       const price = Math.round(Number(amount) * 100) / 100;
       if (!(price >= PLAN.minChargeMxn)) throw new HttpError(400, 'Escribe un precio válido.');

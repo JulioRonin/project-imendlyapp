@@ -36,9 +36,10 @@ export default function TerminosClientesPage() {
       <Section n={1} title="Qué es I mendly">
         <p>
           I mendly es una <strong>plataforma tecnológica de intermediación</strong>: conecta a clientes con profesionales
-          independientes del hogar que previamente verificamos. I mendly no ejecuta los trabajos ni es empleador de los
-          profesionales. El contrato de servicio se celebra entre tú y el profesional que elijas; I mendly facilita la
-          contratación, protege el pago dentro de la app y ofrece la Garantía I mendly con los alcances publicados.
+          independientes del hogar que pasaron nuestro proceso de admisión. I mendly no ejecuta los trabajos, no dirige cómo
+          se hacen ni es empleador de los profesionales. El contrato de servicio se celebra entre tú y el profesional que
+          elijas. I mendly facilita la contratación, gestiona el cobro por cuenta del profesional, atiende tus quejas y
+          ofrece la Garantía I mendly con los alcances publicados.
         </p>
       </Section>
 
@@ -73,8 +74,14 @@ export default function TerminosClientesPage() {
       <Section n={4} title="Pagos">
         <ul>
           <li>
-            Todos los pagos, incluido el anticipo, se hacen <strong>dentro de la app</strong> con tarjeta, en efectivo en OXXO o
-            por transferencia SPEI, mediante nuestro procesador de pagos, Stripe. I mendly no almacena los datos de tu tarjeta.
+            <strong>A quién le pagas.</strong> El precio del servicio se lo pagas al profesional. I mendly lo cobra en nombre y
+            por cuenta del profesional, como su comisionista de cobro, a través de Stripe, un procesador de pagos. El pago que
+            haces en la app te libera frente al profesional por ese monto.
+          </li>
+          <li>
+            Todos los pagos, incluido el anticipo, se hacen <strong>dentro de la app</strong> con tarjeta de crédito o débito y
+            con los demás medios que la app muestre al pagar. I mendly no almacena los datos de tu tarjeta. En tu estado de
+            cuenta puede aparecer el nombre del profesional.
           </li>
           <li>
             <strong>Reservas directas:</strong> pagas el total al reservar. <strong>Proyectos del tablero:</strong> si el
@@ -83,14 +90,19 @@ export default function TerminosClientesPage() {
           </li>
           <li>
             Al precio del profesional se suma una <strong>tarifa de servicio de {pct(PLAN.clientFee)}</strong> (mínimo{' '}
-            {formatMxn(PLAN.clientFeeMin)}, máximo {formatMxn(PLAN.clientFeeMax)} por orden), que cubre el pago protegido y la
-            Garantía I mendly. Siempre ves el desglose antes de pagar.
+            {formatMxn(PLAN.clientFeeMin)}, máximo {formatMxn(PLAN.clientFeeMax)} por orden). Es lo que I mendly te cobra por
+            usar la plataforma: encontrar profesionales admitidos, contratar y pagar dentro de la app y recibir atención a tus
+            quejas. Siempre ves el desglose antes de pagar.
           </li>
           <li>
-            I mendly retiene tu pago y se lo entrega al profesional {PLAN.holdHours} horas después de que confirmes que el trabajo
-            quedó bien. Si el profesional pidió anticipo para materiales, esa parte se le adelanta cuando inicia el trabajo. Si ya
+            Por instrucción tuya y del profesional, tu pago queda resguardado con el procesador de pagos y se libera al
+            profesional {PLAN.holdHours} horas después de que confirmes que el trabajo quedó bien. Si el profesional pidió anticipo para materiales, esa parte se le adelanta cuando inicia el trabajo. Si ya
             pagaste todo y no respondes, la entrega se confirma sola {PLAN.autoConfirmHours} horas después de que el profesional
             la marque como terminada.
+          </li>
+          <li>
+            El dinero resguardado no es un depósito ni un saldo a tu favor. Solo tiene dos destinos: el profesional, cuando se
+            cumple la entrega, o tu reembolso, cuando procede una cancelación o una queja.
           </li>
           <li>Los precios se muestran en pesos mexicanos e incluyen los impuestos que correspondan, salvo que se indique otra cosa.</li>
           <li>
@@ -115,8 +127,9 @@ export default function TerminosClientesPage() {
       <Section n={6} title="Garantía I mendly">
         <p>
           I mendly no es garante general de los trabajos realizados por los profesionales. Sin perjuicio de lo anterior,
-          ofrecemos la <Link href={LEGAL_LINKS.garantia}>Garantía I mendly</Link>, una cobertura comercial limitada, con topes,
-          plazos y exclusiones, aplicable únicamente a servicios pagados íntegramente dentro de la plataforma.
+          ofrecemos la <Link href={LEGAL_LINKS.garantia}>Garantía I mendly</Link>, un compromiso comercial propio y limitado, con
+          topes, plazos y exclusiones, aplicable únicamente a servicios pagados íntegramente dentro de la plataforma. No es
+          un seguro y no tiene costo adicional.
         </p>
       </Section>
 

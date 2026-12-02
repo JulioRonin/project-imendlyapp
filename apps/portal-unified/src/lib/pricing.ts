@@ -25,7 +25,7 @@ export const PLAN = {
   /** IVA que se suma a la comisión. */
   commissionVat: 0.16,
 
-  /** Tarifa de servicio al cliente (cubre procesamiento de pago y garantía). */
+  /** Tarifa de servicio al cliente por el uso de la plataforma. No es una prima ni paga la garantía. */
   clientFee: 0.03,
   clientFeeMin: 19,
   clientFeeMax: 1500,
@@ -47,7 +47,10 @@ export const PLAN = {
   /** Si el profesional terminó y el cliente no responde, se confirma solo (solo si ya pagó todo). */
   autoConfirmHours: 72,
 
-  /** Aportación al fondo de garantía, sobre el precio del profesional. */
+  /**
+   * Reserva interna que I mendly aparta de sus propios ingresos para atender
+   * la garantía. No es un cobro al cliente ni un fondo de terceros.
+   */
   guaranteeFund: 0.015,
   /** Tope de la Garantía I mendly por proyecto, en MXN. */
   guaranteeCap: 5000,

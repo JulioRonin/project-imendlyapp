@@ -57,7 +57,7 @@ export default function PrivacidadPage() {
           <li><strong>Perfil profesional:</strong> especialidad, zonas, horarios, portafolio, certificaciones, examen y entrevista.</li>
           <li><strong>Referencias:</strong> nombre y teléfono de dos clientes anteriores que aceptaron ser contactados.</li>
           <li><strong>Cobro:</strong> datos bancarios para depositarte, cuando tu cuenta se active.</li>
-          <li><strong>Desempeño:</strong> calificaciones, reclamos, cumplimiento y resultados de auditorías de calidad.</li>
+          <li><strong>Desempeño:</strong> calificaciones, quejas y resultados de encuestas de satisfacción de clientes.</li>
         </ul>
       </Section>
 

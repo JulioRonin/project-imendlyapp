@@ -119,7 +119,7 @@ export const Step5Interview: React.FC<{ onNext: () => void; onBack: () => void }
           <p className="text-[14px] font-semibold text-ink mb-2">¿Qué revisaremos?</p>
           <ul className="space-y-2">
             {[
-              'Protocolo de servicio al cliente de I mendly',
+              'Lo que esperan los clientes de la plataforma',
               'Herramientas y equipo con los que trabajas',
               'Cómo funciona el cobro: anticipo al aceptar y liquidación al día siguiente de terminar',
             ].map(item => (

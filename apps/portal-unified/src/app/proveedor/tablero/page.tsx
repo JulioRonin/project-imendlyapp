@@ -1,5 +1,6 @@
 "use client";
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import {
   Calendar, Check, ClipboardList, Filter, Hammer, Loader2,
@@ -45,6 +46,7 @@ export default function TableroProveedorPage() {
   const [depositPercent, setDepositPercent] = useState(30);
   const [sending, setSending] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [billingReady, setBillingReady] = useState<boolean | null>(null);
 
   const fetchData = async () => {
     setIsLoading(true);
@@ -58,6 +60,11 @@ export default function TableroProveedorPage() {
         .eq('id', user.id)
         .single();
       setProvider(prov);
+
+      // Cobros listos: consulta aparte para no romper el tablero si la columna aún no existe
+      const { data: billing, error: billingError } = await supabase
+        .from('providers').select('stripe_charges_enabled, stripe_payouts_enabled').eq('id', user.id).single();
+      setBillingReady(billingError ? null : !!(billing?.stripe_charges_enabled && billing?.stripe_payouts_enabled));
 
       const { data: offs } = await supabase
         .from('project_offers')
@@ -93,11 +100,18 @@ export default function TableroProveedorPage() {
     setDepositPercent(30); setFormError(null);
   };
 
+  // Con los cobros configurados en la plataforma, solo oferta quien ya es comercio registrado
+  const mustSetUpBilling = !!process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY && billingReady === false;
+
   const submitOffer = async (project: any) => {
     setFormError(null);
+    if (mustSetUpBilling) {
+      setFormError('Configura tus cobros en la sección Pagos antes de enviar ofertas.');
+      return;
+    }
     const contactIssue = findContactInfo(message);
     if (contactIssue) {
-      setFormError(`Tu mensaje contiene ${contactIssue}. El contacto se comparte automáticamente cuando el cliente acepta tu oferta — compartirlo antes es causa de strike.`);
+      setFormError(`Tu mensaje contiene ${contactIssue}. El contacto se comparte automáticamente cuando el cliente acepta tu oferta — compartirlo antes es un incumplimiento de los términos.`);
       return;
     }
     if (message.trim().length < 20) {
@@ -156,6 +170,12 @@ export default function TableroProveedorPage() {
           <p className="v3-blur-in mt-2 text-[14px] font-medium text-muted" style={{ animationDelay: '200ms' }}>
             Oferta en proyectos abiertos de tu zona y gana nuevos clientes
           </p>
+          {mustSetUpBilling && (
+            <Link href="/proveedor/pagos" className="mt-5 flex items-center gap-3 p-4 rounded-[1.5rem] bg-primary-light text-ink text-[13.5px] font-semibold v2-press">
+              <span className="flex-1">Configura tus cobros para poder enviar ofertas. Toma unos minutos y quedas registrado como el comercio de tus cobros.</span>
+              <span className="shrink-0 h-10 px-4 rounded-full bg-ink text-white text-[12.5px] font-bold flex items-center">Ir a Pagos</span>
+            </Link>
+          )}
         </header>
 
         {/* ── Tabs subrayadas + filtro ── */}

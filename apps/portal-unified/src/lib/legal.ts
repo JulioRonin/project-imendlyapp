@@ -5,8 +5,8 @@
 // documento, sube LEGAL_VERSION: el registro guarda la versión aceptada
 // (tabla legal_acceptances) y así se sabe qué texto aceptó cada persona.
 
-export const LEGAL_VERSION = '2026-10.3';
-export const LEGAL_UPDATED = '24 de octubre de 2026';
+export const LEGAL_VERSION = '2026-12';
+export const LEGAL_UPDATED = '2 de diciembre de 2026';
 
 // Datos del responsable. Completar al constituir la sociedad — se muestran
 // tal cual en los documentos públicos.
@@ -26,7 +26,8 @@ export type LegalDocument =
   | 'aviso_privacidad'
   | 'datos_sensibles'
   | 'consentimiento_referencias'
-  | 'declaracion_veracidad';
+  | 'declaracion_veracidad'
+  | 'mandato_cobro';
 
 export const LEGAL_LINKS = {
   terminos: '/legal/terminos',
