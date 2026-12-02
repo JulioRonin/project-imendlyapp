@@ -200,8 +200,9 @@ function CheckoutPage() {
             <div className="rounded-[1.75rem] bg-primary-light p-5 flex items-start gap-4">
               <span className="w-11 h-11 shrink-0 rounded-[1rem] bg-cream text-primary-deep flex items-center justify-center"><ShieldCheck size={20} /></span>
               <p className="text-[12.5px] font-medium text-ink/80 leading-relaxed">
-                <strong className="font-semibold text-ink">Tu pago queda protegido.</strong> El profesional lo recibe {PLAN.holdHours} h después de que
-                confirmes que el trabajo quedó bien. Si cancela o no se presenta, te devolvemos todo.
+                <strong className="font-semibold text-ink">Le pagas a {name}.</strong> I mendly cobra en su nombre y el pago queda
+                resguardado hasta {PLAN.holdHours} h después de que confirmes que el trabajo quedó bien. Si cancela o no se presenta,
+                te devolvemos todo.
               </p>
             </div>
             {error && <p className="p-4 rounded-[1.25rem] bg-rose/15 text-error text-[13px] font-semibold text-center">{error}</p>}
@@ -229,7 +230,7 @@ export default function CheckoutPageWrapper() {
     <Suspense fallback={<div className="min-h-screen bg-linen" />}>
       <RequireSession
         title="Casi listo para solicitar"
-        text="Crea tu cuenta para continuar: así tu pago queda protegido por la Garantía I mendly."
+        text="Crea tu cuenta para continuar: así tu pago queda resguardado hasta que confirmes el trabajo."
         showNav={false}
       >
         <CheckoutPage />

@@ -79,7 +79,7 @@ function OrderDetailsPage() {
   const [pay, setPay] = useState<{ clientSecret: string; amount: number; kind: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(
     payFlag === 'succeeded' ? 'Pago recibido. Estamos actualizando tu orden.' :
-    payFlag === 'processing' ? 'Tu pago se está procesando. Si pagaste en OXXO o por SPEI, se confirmará en cuanto llegue el dinero.' : null,
+    payFlag === 'processing' ? 'Tu pago se está procesando. Se confirmará en cuanto el banco lo apruebe.' : null,
   );
   const [reportOpen, setReportOpen] = useState(false);
   const [reportText, setReportText] = useState('');

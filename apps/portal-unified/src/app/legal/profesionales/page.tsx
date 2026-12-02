@@ -36,9 +36,15 @@ export default function TerminosProfesionalesPage() {
     >
       <Section n={1} title="Naturaleza de la relación">
         <p>
-          La relación es <strong>mercantil</strong>. Eres un profesional independiente: decides qué trabajos aceptar, tus
-          horarios, tus zonas y tus precios dentro de cada oferta, y aportas tus herramientas. I mendly te da acceso a la
-          plataforma, a clientes y a la protección de pagos a cambio de una comisión por trabajo realizado.
+          La relación es <strong>mercantil</strong>. Eres un profesional independiente con tu propio negocio: decides qué
+          trabajos tomar, tus horarios, tus zonas, tus precios y cómo ejecutas cada trabajo, con tus herramientas y, si
+          quieres, con ayudantes bajo tu responsabilidad.
+        </p>
+        <p>
+          I mendly <strong>no te asigna trabajos</strong>, no te fija jornadas ni metas, no te exige exclusividad y no dirige ni
+          supervisa la ejecución de tu trabajo. Puedes rechazar cualquier solicitud sin consecuencia y ofrecer tus servicios por
+          otros medios. I mendly te da acceso a la plataforma, a clientes y a la gestión de cobro a cambio de una comisión por
+          trabajo realizado.
         </p>
         <p>
           Eres responsable de cumplir tus obligaciones fiscales y de seguridad social como persona independiente. I mendly
@@ -47,7 +53,7 @@ export default function TerminosProfesionalesPage() {
         </p>
       </Section>
 
-      <Section n={2} title="Requisitos y verificación">
+      <Section n={2} title="Admisión a la plataforma">
         <ul>
           <li>Ser mayor de 18 años y contar con identificación oficial vigente.</li>
           <li>
@@ -55,18 +61,25 @@ export default function TerminosProfesionalesPage() {
             vigencia máxima de 3 meses, comprobante de domicilio, al menos 3 fotos de trabajos propios y dos referencias de
             clientes que hayan aceptado ser contactadas.
           </li>
-          <li>Aprobar el examen de certificación con al menos 80% y la entrevista con nuestro equipo.</li>
-          <li>Completar un periodo de prueba de 3 trabajos supervisados.</li>
+          <li>
+            Aprobar la evaluación de admisión con al menos 80% y la entrevista con nuestro equipo. La evaluación comprueba, antes
+            de admitirte, conocimientos mínimos de tu oficio, seguridad y las reglas de la plataforma.
+          </li>
         </ul>
+        <p>
+          En tus primeros 3 trabajos pedimos al cliente una encuesta de satisfacción más detallada. I mendly no está presente ni
+          interviene durante el trabajo. Los materiales de orientación sobre la app y sobre buenas prácticas de servicio son de
+          consulta voluntaria.
+        </p>
         <p>
           <strong>Declaras bajo protesta de decir verdad</strong> que la información y los documentos que entregas son
           auténticos. Un dato falso es motivo de rechazo o baja inmediata, sin perjuicio de las acciones legales que
-          procedan. I mendly puede aprobar o rechazar solicitudes según sus criterios de calidad y seguridad.
+          procedan. I mendly puede aprobar o rechazar solicitudes según sus criterios de admisión.
         </p>
       </Section>
 
       <Section n={3} title="Niveles y comisiones">
-        <p>Tu comisión baja conforme mejora tu calidad comprobada:</p>
+        <p>Tu comisión baja conforme crece tu reputación en la plataforma:</p>
         <ul>
           {(Object.keys(TIER_LABEL) as ProviderTier[]).map(t => (
             <li key={t}><strong>{TIER_LABEL[t]}:</strong> {pct(PLAN.commission[t])} del precio del trabajo, más IVA.</li>
@@ -75,18 +88,30 @@ export default function TerminosProfesionalesPage() {
         <p>
           La comisión tiene un <strong>tope de {formatMxn(PLAN.commissionCap)} por orden</strong>, más IVA. Al cliente se le cobra
           aparte una tarifa de servicio que no sale de tu precio. Antes de enviar cada oferta verás cuánto
-          recibirás después de comisión. Los criterios para subir o bajar de nivel se publican en tu portal. Cualquier cambio en
+          recibirás después de comisión. El nivel se determina con datos objetivos: calificaciones de tus clientes, trabajos
+          completados y quejas procedentes. Los criterios se publican en tu portal. Cualquier cambio en
           comisiones te lo avisaremos con al menos 15 días naturales de anticipación y no aplicará a trabajos ya aceptados.
         </p>
       </Section>
 
       <Section n={4} title="Cobro de tus trabajos">
         <ul>
-          <li>El cliente paga dentro de la app. Cuando el trabajo lo requiere, se cobra un anticipo al aceptar tu oferta.</li>
           <li>
-            Para recibir pagos debes registrar una cuenta de cobro con <strong>Stripe</strong>, nuestro procesador de pagos. Stripe
-            valida tu identidad y tu CLABE; I mendly no ve ni guarda tus datos bancarios.
+            <strong>Mandato de cobro.</strong> El cliente te paga a ti. Al configurar tus cobros otorgas a I mendly una comisión
+            mercantil para cobrar en tu nombre y por tu cuenta el precio de tus servicios, a través de Stripe, y para retener y
+            liberar ese pago conforme a estos términos. El pago que el cliente hace en la app lo libera frente a ti por ese monto.
           </li>
+          <li>
+            <strong>Tú eres el comercio registrado.</strong> Antes de ofrecer tus servicios debes registrar una cuenta de cobro
+            con Stripe, el procesador de pagos. En cada cobro con tarjeta el comercio eres tú. Stripe valida tu identidad y tu
+            CLABE; I mendly no ve ni guarda tus datos bancarios.
+          </li>
+          <li>
+            El precio cobrado es tuyo desde que el cliente paga, menos la comisión de I mendly, y queda sujeto a las condiciones
+            de liberación de esta sección. El dinero retenido no es un saldo ni una cuenta: no puedes transferirlo ni disponer de
+            él antes de que se libere.
+          </li>
+          <li>El cliente paga dentro de la app. Cuando el trabajo lo requiere, se cobra un anticipo al aceptar tu oferta.</li>
           <li>
             Si pediste anticipo, al <strong>iniciar el trabajo</strong> te adelantamos esa parte del precio para materiales, con un
             tope por nivel:{' '}
@@ -112,20 +137,32 @@ export default function TerminosProfesionalesPage() {
         <p>
           Los clientes que conoces por I mendly deben contratarte y pagarte dentro de la plataforma durante 12 meses desde el
           primer contacto. Ofrecer o aceptar pagos por fuera, compartir tus datos de contacto para evitar la comisión o pedir al
-          cliente que cancele para contratarte directamente se sanciona según la sección 6, y puede llevar a la baja definitiva.
+          cliente que cancele para contratarte directamente es un incumplimiento grave de estos términos y puede llevar a la baja
+          definitiva.
         </p>
       </Section>
 
-      <Section n={6} title="Calidad, faltas y sanciones">
-        <p>Se registran como faltas, entre otras:</p>
+      <Section n={6} title="Calidad del servicio y quejas">
+        <p>
+          I mendly no supervisa cómo haces tu trabajo. La calidad se conoce por la opinión de tus clientes y por las quejas que
+          presenten:
+        </p>
         <ul>
-          <li>no presentarte a un trabajo confirmado o llegar con un retraso injustificado mayor a 30 minutos;</li>
-          <li>trabajos con defectos comprobados en mediación;</li>
+          <li>Después de cada trabajo el cliente te califica y puede responder una encuesta de satisfacción.</li>
+          <li>
+            Si un cliente presenta una queja, te la notificamos con su evidencia. Tienes 48 horas para dar tu versión y I mendly
+            media entre ambos.
+          </li>
+        </ul>
+        <p>Son incumplimientos de estos términos, entre otros:</p>
+        <ul>
+          <li>no presentarte a una cita que acordaste con el cliente, o llegar más de 30 minutos tarde sin avisarle;</li>
+          <li>defectos en el trabajo comprobados en la mediación;</li>
           <li>trato irrespetuoso, cobros no acordados o desvío de clientes.</li>
         </ul>
         <p>
-          Las faltas pueden bajar tu nivel, suspender tu cuenta temporalmente o darte de baja, según su gravedad y
-          reincidencia. Siempre se te notifica la falta con su evidencia y tienes 5 días hábiles para apelar.
+          Según su gravedad y reincidencia, un incumplimiento puede cambiar tu nivel, pausar tu perfil o terminar este contrato.
+          Siempre se te notifica con su evidencia y tienes 5 días hábiles para pedir una revisión.
         </p>
       </Section>
 
