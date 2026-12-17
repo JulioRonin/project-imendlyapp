@@ -1,15 +1,15 @@
 // Utilidades del Tablero de Proyectos (oferta-demanda)
 
+// Categorías del tablero: las del catálogo de lanzamiento. Los valores son
+// los mismos de providers.category, para que cada proyecto llegue a quien
+// lo atiende (Interiores se publica como Pintura o Albañilería).
 export const PROJECT_CATEGORIES = [
-  'Electricidad',
-  'Plomería',
-  'Pintura',
-  'Climas/AC',
   'Limpieza',
-  'Albañilería',
+  'Climas/AC',
+  'Electricidad',
   'Carpintería',
-  'Fumigación',
-  'Herrería',
+  'Pintura',
+  'Albañilería',
   'Otro',
 ] as const;
 

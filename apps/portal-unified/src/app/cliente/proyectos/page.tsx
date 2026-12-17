@@ -69,7 +69,7 @@ function MisProyectosPage() {
           </div>
           <Link
             href="/cliente/proyectos/nuevo"
-            className="shrink-0 h-12 px-5 rounded-full bg-primary text-ink text-[13px] font-bold flex items-center gap-2 v2-press hover:bg-primary-dark transition-colors"
+            className="shrink-0 h-12 px-5 rounded-full bg-primary text-on-primary text-[13px] font-bold flex items-center gap-2 v2-press hover:bg-primary-dark transition-colors"
           >
             <Plus size={16} strokeWidth={2.5} /> Publicar
           </Link>
@@ -90,7 +90,7 @@ function MisProyectosPage() {
         {!isLoading && projects.length === 0 && (
           <div className="v2-rise v2-d1 relative h-[460px] rounded-[2.5rem] overflow-hidden bg-ink">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/assets/carpentry.png" alt="Taller de carpintería" className="absolute inset-0 w-full h-full object-cover" />
+            <img src="/oficios/interiores.jpg" alt="" className="absolute inset-0 w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-ink/70 via-ink/10 to-transparent" />
             <div className="absolute inset-x-4 bottom-4 md:inset-x-6 md:bottom-6 glass rounded-[1.9rem] p-6 md:p-7 flex flex-col items-start">
               <span className="w-12 h-12 rounded-[1.05rem] bg-primary-light text-primary-deep flex items-center justify-center mb-4">
@@ -179,7 +179,7 @@ export default function MisProyectosPageGate() {
     <RequireSession
       title="Tus proyectos"
       text="Publica lo que necesitas y recibe hasta 5 ofertas de profesionales verificados. Inicia sesión para ver tus proyectos."
-      image="/assets/carpentry.png"
+      image="/oficios/interiores.jpg"
     >
       <MisProyectosPage />
     </RequireSession>

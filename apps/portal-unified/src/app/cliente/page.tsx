@@ -1,440 +1,322 @@
 "use client";
 
-import { PLAN, formatMxn } from '@/lib/pricing';
-import {
-  Search,
-  MapPin,
-  LogOut,
-  ChevronRight,
-  ArrowUpRight,
-  Heart,
-  User,
-  Bell,
-  Navigation,
-  Shield,
-  ShieldCheck,
-  BadgeCheck,
-  Star,
-  Briefcase,
-} from 'lucide-react';
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState, type CSSProperties } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { Avatar } from '@i-mendly/shared/components/Avatar';
+import { useSession } from '@/hooks/useSession';
+import { PLAN, formatMxn } from '@/lib/pricing';
+import { OFICIOS } from '@/lib/oficios';
 import { ClientNav } from '@/components/client/ClientNav';
 import { Reveal } from '@/components/client/ui';
-import { useSession } from '@/hooks/useSession';
-import { AuthSheet } from '@/components/auth/AuthSheet';
-import { LEGAL_LINKS } from '@/lib/legal';
+import { MaisonHeader, MaisonFooter, BTN_INK, BTN_LINE, BTN_ICON } from '@/components/client/maison';
 
-// Oficios con su fotografía editorial (banco de imágenes del proyecto)
-const TRADES = [
-  { name: 'Electricidad', slug: 'Electricidad', img: '/assets/electrician.png', from: 'desde $180' },
-  { name: 'Plomería', slug: 'Plomería', img: '/assets/plumbing.png', from: 'desde $350' },
-  { name: 'Carpintería', slug: 'Carpintería', img: '/assets/carpentry.png', from: 'desde $1,500' },
-  { name: 'Climas', slug: 'Climas/AC', img: '/assets/ac_work.png', from: 'desde $400' },
-  { name: 'Pintura', slug: 'Pintura', img: '/assets/painting_work.png', from: 'desde $50/m²' },
-  { name: 'Jardinería', slug: 'Jardinería', img: '/assets/gardening.png', from: 'desde $300' },
-  { name: 'Limpieza', slug: 'Limpieza', img: '/assets/cleaning_professional.png', from: 'desde $400' },
-  { name: 'Cerrajería', slug: 'Cerrajería', img: '/assets/locksmith.png', from: 'desde $250' },
-];
+const TOTAL = OFICIOS.length;
+const TOTAL_LABEL = String(TOTAL).padStart(2, '0');
 
-const TABS = ['Todos', 'Electricidad', 'Plomería', 'Carpintería', 'Climas/AC', 'Pintura', 'Jardinería', 'Limpieza'];
-
-// Etiquetas flotantes sobre la foto del hero (patrón "hotspot" de la referencia)
-const HOTSPOTS = [
-  { label: 'Pintura', price: 'desde $50/m²', style: { top: '18%', left: '7%' }, delay: 700 },
-  { label: 'Pérgola', price: 'desde $12,000', style: { top: '44%', right: '6%' }, delay: 900 },
-  { label: 'Cocina integral', price: 'desde $18,000', style: { bottom: '42%', left: '12%' }, delay: 1100 },
-];
-
-const SUGGESTIONS = [
-  'Electricista', 'Plomería', 'Limpieza', 'Climas/AC', 'Pintura',
-  'Carpintería', 'Jardinería', 'Cerrajería', 'Fumigación', 'Remodelación', 'Moda y costura', 'Pisos', 'Herrería'
-];
-
+/**
+ * Portada del portal de clientes: un recorrido por la sala.
+ * Cada punto de la foto es un oficio; al tocarlo cambia la tarjeta
+ * y "Solicitar" lleva a la ficha de ese oficio. Se explora sin cuenta.
+ */
 export default function ClientHome() {
-  const router = useRouter();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const [location, setLocation] = useState("México");
-  const [isLocating, setIsLocating] = useState(false);
-  const [profileIncomplete, setProfileIncomplete] = useState(false);
-  const [firstName, setFirstName] = useState<string | null>(null);
-  const [featured, setFeatured] = useState<any[]>([]);
-  const [activeTab, setActiveTab] = useState('Todos');
-  const [liked, setLiked] = useState<Record<string, boolean>>({});
   const { user } = useSession();
-  const [authOpen, setAuthOpen] = useState(false);
+  const [i, setI] = useState(0);
+  const [profileIncomplete, setProfileIncomplete] = useState(false);
 
+  // Aviso de perfil incompleto: sin teléfono o sin dirección no se puede solicitar
   useEffect(() => {
-    const checkProfile = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      // Check users table for phone
-      const { data: userData } = await supabase
-        .from('users')
-        .select('phone, full_name')
-        .eq('id', user.id)
-        .single();
-
-      if (userData?.full_name) setFirstName(userData.full_name.split(' ')[0]);
-
-      // Check user_addresses table
-      const { data: addrData } = await supabase
-        .from('user_addresses')
-        .select('id')
-        .eq('user_id', user.id)
-        .limit(1);
-
-      if (!userData?.phone || !addrData || addrData.length === 0) {
-        setProfileIncomplete(true);
-      }
+    let alive = true;
+    const check = async () => {
+      if (!user) { setProfileIncomplete(false); return; }
+      const [{ data: u }, { data: addr }] = await Promise.all([
+        supabase.from('users').select('phone').eq('id', user.id).single(),
+        supabase.from('user_addresses').select('id').eq('user_id', user.id).limit(1),
+      ]);
+      if (alive) setProfileIncomplete(!u?.phone || !addr || addr.length === 0);
     };
-
-    const fetchFeatured = async () => {
-      const { data } = await supabase
-        .from('providers')
-        .select('id, category, rating, reviews_count, is_verified, base_price, users ( full_name, avatar_url )')
-        .eq('is_verified', true)
-        .order('rating', { ascending: false })
-        .limit(6);
-      if (data) setFeatured(data);
-    };
-
-    if (!user) { setFirstName(null); setProfileIncomplete(false); }
-    checkProfile();
-    fetchFeatured();
+    check();
+    return () => { alive = false; };
   }, [user]);
 
-  const handleSearch = (term?: string) => {
-    const finalTerm = term || searchTerm;
-    if (finalTerm) {
-      router.push(`/cliente/search?q=${encodeURIComponent(finalTerm)}`);
-    }
-  };
-
-  // Cerrar sesión deja al usuario explorando como invitado
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-  };
-
-  const handleLocate = () => {
-    setIsLocating(true);
-    if ("geolocation" in navigator) {
-      navigator.geolocation.getCurrentPosition((pos) => {
-        // Simulated location naming
-        setLocation("Ciudad Juárez");
-        setIsLocating(false);
-      }, () => setIsLocating(false));
-    } else {
-      setIsLocating(false);
-    }
-  };
-
-  const pickTab = (tab: string) => {
-    setActiveTab(tab);
-    if (tab !== 'Todos') router.push(`/cliente/search?q=${encodeURIComponent(tab)}`);
-  };
-
-  const filteredSuggestions = SUGGESTIONS.filter(s => s.toLowerCase().includes(searchTerm.toLowerCase()));
+  const sel = OFICIOS[i];
+  const go = (n: number) => setI((n + TOTAL) % TOTAL);
 
   return (
-    <main className="min-h-screen bg-[#FAF8F4] pb-36 overflow-x-hidden">
-      {/* Aviso de perfil incompleto */}
+    <main className="m-scope min-h-screen bg-m-ground text-m-ink pb-24 overflow-x-hidden">
       {profileIncomplete && (
-        <div className="v2-rise bg-[#111111] text-white py-3 px-6 flex items-center justify-between gap-4 sticky top-0 z-[60]">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="w-8 h-8 shrink-0 rounded-xl bg-primary/20 flex items-center justify-center text-primary-deep">
-              <Shield size={15} />
-            </span>
-            <p className="text-[12px] font-semibold truncate">
-              Completa tu perfil <span className="text-white/50 hidden sm:inline">— teléfono y dirección para solicitar servicios</span>
+        <div className="bg-m-ink text-white">
+          <div className="mx-auto max-w-[1440px] px-5 md:px-10 py-3 flex items-center justify-between gap-4">
+            <p className="text-[13px] font-semibold">
+              Completa tu perfil
+              <span className="hidden sm:inline font-medium text-white/60"> · teléfono y dirección para solicitar servicios</span>
             </p>
+            <Link href="/cliente/profile" className="m-label m-on-ink shrink-0 h-9 px-4 inline-flex items-center bg-white text-m-ink">
+              Completar
+            </Link>
           </div>
-          <Link href="/cliente/profile" className="shrink-0 text-[12px] font-bold bg-primary px-4 py-2 rounded-full v2-press">
-            Completar
-          </Link>
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
-        {/* ── Barra superior ── */}
-        <div className="v3-blur-in flex items-center justify-between pt-7">
-          {!user ? (
-            <button onClick={() => setAuthOpen(true)} className="h-10 px-5 rounded-full bg-[#111111] text-white text-[12.5px] font-bold v2-press">
-              Entrar
-            </button>
-          ) : (
-          <div className="group relative flex items-center gap-3">
-            <Avatar name={firstName || 'Cliente'} size="md" className="cursor-pointer ring-4 ring-white" />
-            <div className="absolute top-full left-0 mt-3 w-48 bg-white rounded-[1.25rem] v2-shadow-float p-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
-              <button onClick={() => router.push('/cliente/profile')} className="w-full text-left px-4 py-3 rounded-xl hover:bg-[#FAF8F4] text-[13px] font-semibold text-[#111111] flex items-center gap-3">
-                <User size={15} /> Ver perfil
-              </button>
-              <button onClick={handleLogout} className="w-full text-left px-4 py-3 rounded-xl hover:bg-red-50 text-[13px] font-semibold text-red-500 flex items-center gap-3">
-                <LogOut size={15} /> Cerrar sesión
-              </button>
+      <MaisonHeader />
+
+      {/* ── La sala: recorrido por los oficios ── */}
+      <section className="mx-auto max-w-[1440px] xl:grid xl:grid-cols-[300px_minmax(0,1fr)]">
+        {/* Detalle de la silla: solo en pantallas anchas */}
+        <div aria-hidden className="max-xl:hidden relative overflow-hidden bg-m-tile">
+          <Image
+            src="/oficios/silla.jpg"
+            alt=""
+            width={1250}
+            height={1250}
+            sizes="1250px"
+            className="absolute max-w-none"
+            style={{ left: -300, top: -120, width: 1250, height: 1250 }}
+          />
+          <span className="absolute left-[138px] top-[140px] flex items-center gap-2">
+            <span className="m-round w-5 h-5 rounded-full border-[1.5px] border-white bg-white/35 m-chip-shadow" />
+            <span className="m-label bg-white px-2.5 py-1.5 m-chip-shadow">Madera sólida</span>
+          </span>
+          <span className="absolute left-[60px] top-[520px] flex items-center gap-2">
+            <span className="m-round w-5 h-5 rounded-full border-[1.5px] border-white bg-white/35 m-chip-shadow" />
+            <span className="m-label bg-white px-2.5 py-1.5 m-chip-shadow">Hecho a medida</span>
+          </span>
+        </div>
+
+        <div className="relative flex flex-col md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-x-12 md:px-10 md:pt-10 md:pb-14 md:pr-[152px] xl:pl-[72px] xl:pr-[268px]">
+          {/* Titular */}
+          <div className="m-fade order-1 md:order-2 px-5 pt-[26px] pb-6 md:p-0 md:pt-9 flex flex-col gap-3.5">
+            <div className="flex items-baseline justify-between">
+              <span className="m-label text-m-ash">Oficios / La sala</span>
+              <span className="m-label text-m-ash md:hidden">Ciudad Juárez</span>
             </div>
+            <h1 className="text-[46px] md:text-[62px] leading-[1.02] md:leading-[0.98] font-bold tracking-[-0.03em]">
+              La casa,<br />en calma.
+            </h1>
+            <p className="text-[15px] leading-normal font-medium text-m-ash max-w-[320px] md:max-w-[340px]">
+              Cinco oficios para tu hogar, con profesionales admitidos uno por uno. Toca un punto de la sala y descubre quién lo cuida.
+            </p>
           </div>
-          )}
-          <div className="flex items-center gap-2">
-            <button onClick={handleLocate} className="flex items-center gap-2 h-10 px-4 rounded-full bg-white/70 text-[12px] font-semibold text-[#111111] v2-press">
-              {isLocating ? <Navigation size={13} className="animate-spin text-primary-deep" /> : <MapPin size={13} className="text-primary-deep" />}
-              {isLocating ? 'Ubicando…' : location}
-            </button>
-            <button aria-label="Notificaciones" className="w-10 h-10 rounded-full bg-white/70 flex items-center justify-center text-[#111111] v2-press">
-              <Bell size={17} />
-            </button>
+
+          {/* Foto con los puntos */}
+          <div className="order-2 md:order-1 md:col-span-2 relative aspect-[390/440] md:aspect-[3/2] bg-m-tile">
+            <Image
+              src="/oficios/sala.jpg"
+              alt="Una sala en tonos piedra con sofá de lino, silla de roble, lámpara de pie y minisplit"
+              fill
+              preload
+              sizes="(min-width: 1280px) 860px, (min-width: 768px) 80vw, 170vw"
+              className="object-cover object-[45%_50%]"
+            />
+            {OFICIOS.map((o, idx) => {
+              const on = idx === i;
+              return (
+                <button
+                  key={o.slug}
+                  type="button"
+                  onClick={() => setI(idx)}
+                  aria-label={`${o.num}, ${o.name}`}
+                  aria-pressed={on}
+                  style={{
+                    '--mx': `${o.spot.m[0]}%`, '--my': `${o.spot.m[1]}%`,
+                    '--dx': `${o.spot.d[0]}%`, '--dy': `${o.spot.d[1]}%`,
+                  } as CSSProperties}
+                  className="group absolute left-[var(--mx)] top-[var(--my)] md:left-[var(--dx)] md:top-[var(--dy)] -translate-x-[22px] -translate-y-1/2 h-11 flex items-center cursor-pointer"
+                >
+                  <span className="w-11 h-11 flex items-center justify-center">
+                    <span
+                      className={`m-round w-[30px] h-[30px] rounded-full border-[1.5px] border-white flex items-center justify-center text-[10.5px] font-bold shadow-[0_2px_10px_rgba(27,26,24,0.2)] ${
+                        on ? 'bg-m-ink text-white' : 'bg-white/70 text-m-ink group-hover:bg-white'
+                      }`}
+                    >
+                      {o.num}
+                    </span>
+                  </span>
+                  <span className={`max-md:hidden inline-flex m-label px-2.5 py-1.5 m-chip-shadow ${on ? 'bg-m-ink text-white' : 'bg-white text-m-ink'}`}>
+                    {o.short}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-        </div>
 
-        {/* ── Saludo editorial ── */}
-        <div className="mt-9">
-          <p className="v3-blur-in text-[15px] font-medium text-[#6F6B66]" style={{ animationDelay: '120ms' }}>
-            Hola{firstName ? `, ${firstName}` : ''}
-          </p>
-          <h1 className="v3-blur-in text-[36px] md:text-[56px] font-semibold tracking-tight leading-[1.02] text-[#111111] mt-1 max-w-2xl" style={{ animationDelay: '220ms' }}>
-            ¿Qué arreglamos hoy?
-          </h1>
-        </div>
-
-        {/* ── Buscador de vidrio ── */}
-        <div className="v3-blur-in relative mt-6 max-w-xl" style={{ animationDelay: '340ms' }}>
-          <div className="flex items-center gap-2 glass rounded-full p-1.5">
-            <div className="flex-1 flex items-center gap-3 pl-4 min-w-0">
-              <Search size={18} className="shrink-0 text-[#A39E97]" />
-              <input
-                type="text"
-                placeholder="Busca un servicio o proyecto"
-                value={searchTerm}
-                onFocus={() => setShowSuggestions(true)}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                className="w-full h-11 bg-transparent text-[#111111] text-[15px] font-semibold placeholder:text-[#A39E97] placeholder:font-medium outline-none"
+          {/* Paginación lateral (escritorio) */}
+          <div className="max-md:hidden flex absolute top-10 right-10 xl:right-14 w-[88px] flex-col items-end gap-[18px]">
+            <span className="flex items-baseline gap-1.5">
+              <span className="text-[46px] leading-none font-extrabold tracking-[-0.03em] tabular-nums">{sel.num}</span>
+              <span className="m-label text-m-ash">/ {TOTAL_LABEL}</span>
+            </span>
+            <span className="flex gap-2">
+              <button type="button" onClick={() => go(i - 1)} aria-label="Oficio anterior" className={BTN_ICON}>
+                <ChevronLeft size={16} strokeWidth={1.8} />
+              </button>
+              <button type="button" onClick={() => go(i + 1)} aria-label="Oficio siguiente" className={BTN_ICON}>
+                <ChevronRight size={16} strokeWidth={1.8} />
+              </button>
+            </span>
+            <span aria-hidden className="relative mt-6 mr-[21px] w-0.5 h-[300px] bg-m-rule">
+              <span
+                className="absolute left-0 w-0.5 bg-m-ink duration-500"
+                style={{ top: `${(i / TOTAL) * 100}%`, height: `${100 / TOTAL}%` }}
               />
-            </div>
-            <button onClick={() => handleSearch()} className="shrink-0 h-11 w-11 rounded-full bg-[#111111] text-white flex items-center justify-center v2-press">
-              <ArrowUpRight size={18} />
-            </button>
+            </span>
           </div>
-          {showSuggestions && searchTerm.length > 0 && (
-            <>
-              <div className="fixed inset-0 z-10" onClick={() => setShowSuggestions(false)} />
-              <div className="absolute top-full left-0 right-0 mt-3 p-2 rounded-[1.75rem] bg-white v2-shadow-float z-20 v2-scale">
-                {filteredSuggestions.map((s, i) => (
-                  <button
-                    key={i}
-                    onClick={() => { setSearchTerm(s); setShowSuggestions(false); handleSearch(s); }}
-                    className="w-full text-left px-5 py-3.5 rounded-[1.15rem] hover:bg-[#FAF8F4] text-[14px] font-semibold text-[#111111] flex items-center justify-between group transition-colors"
-                  >
-                    <span>{s}</span>
-                    <ChevronRight size={15} className="opacity-0 group-hover:opacity-100 -translate-x-2 group-hover:translate-x-0 transition-all text-primary-deep" />
-                  </button>
-                ))}
-                {filteredSuggestions.length === 0 && (
-                  <p className="px-5 py-6 text-center text-[#A39E97] text-[13px] font-medium">Presiona Enter para buscar “{searchTerm}”</p>
-                )}
-              </div>
-            </>
-          )}
-        </div>
 
-        {/* ── Tabs subrayadas (patrón editorial) ── */}
-        <div className="v3-blur-in mt-8 -mx-6 md:mx-0 px-6 md:px-0 flex gap-7 overflow-x-auto no-scrollbar" style={{ animationDelay: '440ms' }}>
-          {TABS.map(tab => {
-            const active = activeTab === tab;
-            return (
-              <button
-                key={tab}
-                onClick={() => pickTab(tab)}
-                className={`relative shrink-0 pb-3 text-[14px] transition-colors duration-300 ${active ? 'font-semibold text-[#111111]' : 'font-medium text-[#A39E97] hover:text-[#6F6B66]'}`}
-              >
-                {tab}
-                <span className={`absolute left-0 right-0 -bottom-px h-[3px] rounded-full bg-lavender transition-transform duration-500 origin-left ${active ? 'scale-x-100' : 'scale-x-0'}`} />
-              </button>
-            );
-          })}
-        </div>
+          {/* Tarjeta del oficio seleccionado */}
+          <div className="order-3 relative -mt-11 mx-4 md:m-0 md:pt-9 bg-m-paper md:bg-transparent p-[22px] pb-6 md:p-0 md:pt-9 max-md:m-card-shadow flex flex-col gap-4">
+            <div className="flex items-center justify-between md:hidden">
+              <span className="flex items-baseline gap-1">
+                <span className="text-[30px] leading-none font-extrabold tracking-[-0.02em] tabular-nums">{sel.num}</span>
+                <span className="m-label text-m-ash">/ {TOTAL_LABEL}</span>
+              </span>
+              <span className="flex gap-2">
+                <button type="button" onClick={() => go(i - 1)} aria-label="Oficio anterior" className={BTN_ICON}>
+                  <ChevronLeft size={16} strokeWidth={1.8} />
+                </button>
+                <button type="button" onClick={() => go(i + 1)} aria-label="Oficio siguiente" className={BTN_ICON}>
+                  <ChevronRight size={16} strokeWidth={1.8} />
+                </button>
+              </span>
+            </div>
 
-        {/* ── Hero fotográfico con etiquetas flotantes ── */}
-        <section className="v3-blur-in mt-6" style={{ animationDelay: '520ms' }}>
-          <div className="group relative h-[520px] md:h-[600px] rounded-[2.5rem] overflow-hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/assets/painting_work.png" alt="Casa luminosa recién pintada" className="absolute inset-0 w-full h-full object-cover v3-photo" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#111111]/70 via-transparent to-transparent" />
+            <div aria-live="polite" className="flex flex-col gap-2 min-h-[84px]">
+              <h2 className="text-[30px] md:text-[34px] leading-[1.05] font-bold tracking-[-0.025em]">{sel.name}</h2>
+              <p className="text-[14.5px] leading-normal font-medium text-m-ash">{sel.desc}</p>
+            </div>
 
-            {HOTSPOTS.map(h => (
-              <button
-                key={h.label}
-                onClick={() => handleSearch(h.label)}
-                style={{ ...h.style, animationDelay: `${h.delay}ms` }}
-                className="v3-pop absolute glass rounded-full pl-2.5 pr-4 h-10 flex items-center gap-2.5 v2-press"
-              >
-                <span className="relative w-2.5 h-2.5">
-                  <span className="absolute inset-0 rounded-full bg-primary v3-pulse-ring" />
-                  <span className="absolute inset-0 rounded-full bg-primary" />
-                </span>
-                <span className="text-[12.5px] font-semibold text-[#111111]">{h.label}</span>
-                <span className="text-[12px] font-medium text-[#6F6B66]">{h.price}</span>
-              </button>
-            ))}
+            <div className="flex gap-7 md:gap-10 pt-1">
+              <span className="flex flex-col gap-[5px]">
+                <span className="m-label text-m-ash">Precio de referencia</span>
+                <span className="text-[17px] font-bold">{sel.price}</span>
+              </span>
+              <span className="flex flex-col gap-[5px]">
+                <span className="m-label text-m-ash">Profesionales</span>
+                <span className="text-[17px] font-bold">Admitidos</span>
+              </span>
+            </div>
 
-            <div className="absolute inset-x-5 bottom-5 md:inset-x-7 md:bottom-7 glass rounded-[1.9rem] p-5 md:p-6 flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary-deep mb-1">Tablero de proyectos</p>
-                <h2 className="text-[21px] md:text-[24px] font-semibold tracking-tight leading-tight text-[#111111]">Publica tu proyecto</h2>
-                <p className="mt-1 text-[13px] font-medium text-[#6F6B66]">Hasta 5 ofertas de verificados, con anticipo protegido</p>
-              </div>
-              <Link href="/cliente/proyectos/nuevo" className="shrink-0 h-14 px-6 rounded-full bg-[#111111] text-white text-[13px] font-bold flex items-center gap-2 v2-press">
-                Publicar <ArrowUpRight size={17} />
+            <div className="flex gap-2.5">
+              <Link href={`/cliente/oficios/${sel.slug}`} className={`${BTN_INK} h-[52px] flex-1 md:flex-none md:px-10`}>
+                Solicitar
+              </Link>
+              <Link href="/cliente/proyectos/nuevo" className={`${BTN_LINE} h-[52px] px-5 max-md:hidden`}>
+                Publicar proyecto
               </Link>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* ── Certificados destacados: tarjetas apiladas con foto que se sale ── */}
-        {featured.length > 0 && (
-          <Reveal className="mt-14">
-            <div className="flex items-end justify-between mb-7">
-              <h2 className="text-[24px] font-semibold tracking-tight text-[#111111]">Certificados destacados</h2>
-              <Link href="/cliente/search?q=" className="text-[13px] font-semibold text-primary-deep flex items-center gap-1">Ver todos <ChevronRight size={15} /></Link>
-            </div>
-            <div className="flex gap-7 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-6 px-10 md:mx-0 md:px-4 pb-6 pt-3">
-              {featured.map((p, i) => {
-                const name = p.users?.full_name || 'Proveedor';
-                const initials = name.split(' ').map((w: string) => w[0]).slice(0, 2).join('');
-                return (
-                  <div key={p.id} className="snap-start shrink-0 w-[300px] relative pl-6 v2-rise" style={{ animationDelay: `${i * 90}ms` }}>
-                    {/* Tarjeta sombra detrás (patrón apilado de la referencia) */}
-                    <div className="absolute inset-y-3 left-9 right-[-10px] rounded-[2rem] bg-[#3D315B]" />
-                    <article className="relative bg-[#FFFFFF] rounded-[2rem] p-5 pl-0 flex items-center gap-4 v2-press v2-float">
-                      {/* Foto que se sale de la tarjeta */}
-                      <div className="-ml-6 shrink-0 w-[104px] h-[124px] rounded-[1.6rem] overflow-hidden v3-lift-shadow bg-[#111111]">
-                        {p.users?.avatar_url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={p.users.avatar_url} alt={name} className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#FFAA78] to-[#3D315B] text-white text-3xl font-semibold">{initials}</div>
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0 py-1">
-                        <div className="flex items-center gap-1.5">
-                          <h3 className="text-[17px] font-semibold tracking-tight text-[#111111] truncate">{name}</h3>
-                          {p.is_verified && <BadgeCheck size={15} className="shrink-0 text-primary-deep" />}
-                        </div>
-                        <p className="text-[12.5px] font-medium text-[#6F6B66] mt-0.5">{p.category}</p>
-                        <div className="flex items-center gap-1 mt-2.5">
-                          <Star size={13} className="text-amber-400 fill-amber-400" />
-                          <span className="text-[13px] font-bold text-[#111111] tabular-nums">{Number(p.rating || 0).toFixed(1)}</span>
-                          <span className="text-[12px] text-[#A39E97]">· {p.reviews_count} reseñas</span>
-                        </div>
-                        {p.base_price > 0 && <p className="mt-2 text-[13px] font-bold text-[#3D315B] tabular-nums">desde ${Number(p.base_price).toFixed(0)}</p>}
-                      </div>
-                      <div className="shrink-0 flex flex-col gap-2 -mr-1">
-                        <button
-                          aria-label="Guardar"
-                          onClick={() => setLiked(l => ({ ...l, [p.id]: !l[p.id] }))}
-                          className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors v2-press ${liked[p.id] ? 'bg-primary text-ink' : 'bg-white text-[#111111]'}`}
-                        >
-                          <Heart size={16} className={liked[p.id] ? 'fill-white' : ''} />
-                        </button>
-                        <Link href={`/cliente/providers/${p.id}`} aria-label="Ver perfil" className="w-11 h-11 rounded-full bg-[#111111] text-white flex items-center justify-center v2-press">
-                          <ArrowUpRight size={16} />
-                        </Link>
-                      </div>
-                    </article>
-                  </div>
-                );
-              })}
-            </div>
-          </Reveal>
-        )}
-
-        {/* ── Explora por oficio: mosaico fotográfico ── */}
-        <Reveal className="mt-12">
-          <div className="flex items-end justify-between mb-6">
-            <h2 className="text-[24px] font-semibold tracking-tight text-[#111111]">Explora por oficio</h2>
-            <Link href="/cliente/categories" className="text-[13px] font-semibold text-primary-deep flex items-center gap-1">Todos <ChevronRight size={15} /></Link>
+      {/* ── Explora los oficios ── */}
+      <section id="oficios" className="mx-auto max-w-[1440px] px-4 md:px-10 pt-[52px] md:pt-20 scroll-mt-6">
+        <Reveal>
+          <div className="flex items-baseline justify-between px-1 md:px-0 mb-5 md:mb-8">
+            <h2 className="text-[26px] md:text-[38px] font-bold tracking-[-0.02em] md:tracking-[-0.03em]">Explora los oficios</h2>
+            <span className="m-label text-m-ash">{TOTAL_LABEL}</span>
           </div>
-          <div className="columns-2 md:columns-4 gap-3.5">
-            {TRADES.map((t, i) => (
-              <button
-                key={t.slug}
-                onClick={() => router.push(`/cliente/search?q=${encodeURIComponent(t.slug)}`)}
-                className={`group relative w-full mb-3.5 break-inside-avoid rounded-[1.9rem] overflow-hidden text-left v2-press ${i % 3 === 0 ? 'h-64' : i % 3 === 1 ? 'h-44' : 'h-52'}`}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={t.img} alt={t.name} className="absolute inset-0 w-full h-full object-cover v3-photo" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#111111]/75 via-[#111111]/5 to-transparent" />
-                <div className="absolute inset-x-4 bottom-4">
-                  <p className="text-white text-[16px] font-semibold tracking-tight leading-tight">{t.name}</p>
-                  <p className="text-white/65 text-[12px] font-medium mt-0.5">{t.from}</p>
-                </div>
-              </button>
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 md:gap-4">
+            {OFICIOS.map(o => (
+              <Link key={o.slug} href={`/cliente/oficios/${o.slug}`} className="group flex flex-col gap-2.5 pb-3">
+                <span className="relative block aspect-square bg-m-tile overflow-hidden">
+                  <Image
+                    src={o.image}
+                    alt={o.alt}
+                    fill
+                    sizes="(min-width: 1280px) 220px, (min-width: 768px) 31vw, 46vw"
+                    className="object-cover duration-700 group-hover:scale-[1.04]"
+                  />
+                </span>
+                <span className="flex flex-col gap-[3px] px-1">
+                  <span className="m-label text-m-ash">{o.num}</span>
+                  <span className="text-[16px] font-bold group-hover:text-m-ash">{o.name}</span>
+                </span>
+              </Link>
             ))}
-          </div>
-        </Reveal>
-
-        {/* ── Garantía: vidrio sobre foto cálida ── */}
-        <Reveal className="mt-10">
-          <div className="relative rounded-[2.5rem] overflow-hidden h-[240px] md:h-[280px]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/assets/provider_dashboard_hero.png" alt="" className="absolute inset-0 w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-[#111111]/20" />
-            <div className="absolute inset-4 md:inset-6 glass rounded-[1.9rem] p-6 md:p-8 flex items-center gap-5">
-              <span className="w-14 h-14 shrink-0 rounded-full bg-[#111111] text-primary flex items-center justify-center">
-                <ShieldCheck size={26} />
-              </span>
-              <div>
-                <h3 className="text-[19px] md:text-[22px] font-semibold tracking-tight text-[#111111] leading-tight">Garantía I mendly de hasta {formatMxn(PLAN.guaranteeCap)}</h3>
-                <p className="mt-1.5 text-[13.5px] font-medium text-[#6F6B66] max-w-md">Paga dentro de la app y tu anticipo queda protegido. Si algo sale mal, lo corregimos con otro certificado o te reembolsamos.</p>
+            <div className="flex flex-col gap-2.5 pb-3">
+              <div className="aspect-square bg-m-tile flex items-end p-4">
+                <span className="text-[20px] leading-[1.1] font-bold tracking-[-0.02em]">Autos<br />y fiestas</span>
               </div>
+              <span className="flex flex-col gap-[3px] px-1">
+                <span className="m-label text-m-ash">06 · 07</span>
+                <span className="text-[16px] font-bold text-m-ash">Próximamente</span>
+              </span>
             </div>
           </div>
         </Reveal>
+      </section>
 
-        {/* ── Acceso al portal de profesionales ── */}
-        <Reveal className="mt-10">
-          <Link href="/proveedor/onboarding" className="group relative block overflow-hidden rounded-[2.5rem] v3-night-grad text-on-dark p-7 md:p-10 v2-press">
-            <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-primary/25 blur-3xl pointer-events-none" />
-            <div className="relative flex flex-col md:flex-row md:items-center gap-6">
-              <span className="w-14 h-14 shrink-0 rounded-[1.15rem] bg-on-dark/10 text-primary flex items-center justify-center">
-                <Briefcase size={24} />
+      {/* ── Editorial de interiores + la casa I mendly ── */}
+      <section className="mx-auto max-w-[1440px] mt-7 md:mt-16 md:px-10 md:grid md:grid-cols-2 md:gap-x-4">
+        <Reveal>
+          <Link href="/cliente/oficios/interiores" className="group relative block aspect-square bg-m-tile overflow-hidden">
+            <Image
+              src="/oficios/interiores.jpg"
+              alt=""
+              fill
+              sizes="(min-width: 768px) 50vw, 100vw"
+              className="object-cover duration-700 group-hover:scale-[1.03]"
+            />
+            <span className="absolute inset-x-0 top-5 md:top-9 flex flex-col items-center gap-2.5 text-center px-6">
+              <span className="text-[22px] md:text-[32px] leading-[1.12] font-bold tracking-[-0.02em]">
+                Muros, pisos y pintura,<br />como nuevos.
               </span>
-              <div className="flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-lavender">¿Eres profesional?</p>
-                <h3 className="mt-1.5 text-[22px] md:text-[26px] font-semibold tracking-tight leading-tight">Ofrece tu oficio en I mendly</h3>
-                <p className="mt-1.5 text-[13.5px] font-medium text-on-dark/60 max-w-lg">Clientes reales en tu zona, anticipo protegido y cobro al día siguiente. Postúlate y certifícate.</p>
-              </div>
-              <span className="shrink-0 h-12 px-5 rounded-full bg-primary text-[#111111] text-[13px] font-bold flex items-center gap-2 transition-transform group-hover:translate-x-0.5">
-                Postularme <ArrowUpRight size={16} />
-              </span>
-            </div>
+              <span className="text-[14px] font-semibold underline underline-offset-4">Ver interiores</span>
+            </span>
           </Link>
         </Reveal>
 
-        {/* ── Pie legal ── */}
-        <footer className="mt-12 pt-8 border-t border-line flex flex-col md:flex-row md:items-center justify-between gap-4 text-[12px] font-medium text-faint">
-          <p>© {new Date().getFullYear()} I mendly · Ciudad Juárez, Chihuahua</p>
-          <nav className="flex flex-wrap gap-x-5 gap-y-2">
-            <Link href={LEGAL_LINKS.terminos} className="hover:text-ink transition-colors">Términos y condiciones</Link>
-            <Link href={LEGAL_LINKS.privacidad} className="hover:text-ink transition-colors">Aviso de privacidad</Link>
-            <Link href={LEGAL_LINKS.garantia} className="hover:text-ink transition-colors">Garantía</Link>
-            <Link href={LEGAL_LINKS.profesionales} className="hover:text-ink transition-colors">Términos para profesionales</Link>
-          </nav>
-        </footer>
-      </div>
+        <Reveal className="flex flex-col md:h-full">
+          <div className="relative h-[300px] md:h-auto md:flex-1 md:min-h-[280px] bg-m-tile">
+            <Image
+              src="/oficios/sala.jpg"
+              alt=""
+              fill
+              sizes="(min-width: 768px) 50vw, 170vw"
+              className="object-cover object-[92%_60%]"
+            />
+          </div>
+          <div className="relative -mt-[76px] mx-4 md:mx-8 bg-m-paper px-[22px] py-[26px] md:p-8 m-card-shadow flex flex-col gap-[18px]">
+            <span className="m-label text-m-ash">La casa I mendly</span>
+            <h2 className="text-[26px] md:text-[30px] leading-[1.08] font-bold tracking-[-0.025em]">
+              Admitimos a pocos.<br />Los conocemos a todos.
+            </h2>
+            <ol className="flex flex-col">
+              {[
+                'Identidad y antecedentes revisados antes de admitir.',
+                'Tu pago se libera cuando confirmas el trabajo.',
+                `Garantía I mendly de hasta ${formatMxn(PLAN.guaranteeCap)}.`,
+              ].map((t, n) => (
+                <li key={n} className={`flex gap-3.5 border-t border-m-rule ${n === 2 ? 'pt-3.5' : 'py-3.5'}`}>
+                  <span className="m-label text-m-ash pt-[3px]">{String(n + 1).padStart(2, '0')}</span>
+                  <span className="text-[14.5px] leading-[1.45] font-semibold">{t}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </Reveal>
+      </section>
 
-      <AuthSheet
-        open={authOpen}
-        initialMode="login"
-        onClose={() => setAuthOpen(false)}
-        onAuthed={() => setAuthOpen(false)}
-      />
-      <ClientNav />
+      {/* ── Cierre: solicitar o publicar ── */}
+      <section className="mx-auto max-w-[1440px] px-4 md:px-10 pt-10 md:pt-24 pb-7 md:pb-16">
+        <Reveal className="md:flex md:items-end md:justify-between md:gap-12">
+          <div className="px-1 md:px-0 pb-6 md:pb-0 flex flex-col gap-3">
+            <h2 className="text-[26px] md:text-[38px] leading-[1.06] font-bold tracking-[-0.025em] md:tracking-[-0.03em]">
+              ¿Algo a tu medida?
+            </h2>
+            <p className="text-[14.5px] leading-normal font-medium text-m-ash max-w-[420px]">
+              Publica tu proyecto y recibe hasta 5 ofertas de profesionales admitidos. Tú eliges con quién.
+            </p>
+          </div>
+          <div className="flex flex-col md:flex-row gap-2.5 md:shrink-0">
+            <a href="#oficios" className={`${BTN_INK} h-14 md:px-9`}>Solicitar un servicio</a>
+            <Link href="/cliente/proyectos/nuevo" className={`${BTN_LINE} h-14 md:px-9`}>Publicar un proyecto</Link>
+          </div>
+        </Reveal>
+      </section>
+
+      <MaisonFooter />
+      <ClientNav hideOnDesktop />
     </main>
   );
 }

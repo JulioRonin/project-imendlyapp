@@ -109,7 +109,7 @@ function CheckoutPage() {
         <div className="text-center px-8">
           <h1 className="text-[22px] font-semibold tracking-tight text-ink mb-3">Servicio no encontrado</h1>
           <p className="text-[14px] font-medium text-muted mb-8 max-w-xs mx-auto">El enlace es inválido o el profesional ya no está disponible.</p>
-          <button onClick={() => router.push('/cliente')} className="h-14 px-8 rounded-full bg-primary text-ink text-[13px] font-bold v2-press">Ir al inicio</button>
+          <button onClick={() => router.push('/cliente')} className="h-14 px-8 rounded-full bg-primary text-on-primary text-[13px] font-bold v2-press">Ir al inicio</button>
         </div>
       </div>
     );
@@ -209,7 +209,7 @@ function CheckoutPage() {
             <button
               onClick={startPayment}
               disabled={creating}
-              className="w-full h-14 rounded-full bg-primary text-ink text-[13px] font-bold flex items-center justify-center gap-2 v2-press hover:bg-primary-dark disabled:opacity-60"
+              className="w-full h-14 rounded-full bg-primary text-on-primary text-[13px] font-bold flex items-center justify-center gap-2 v2-press hover:bg-primary-dark disabled:opacity-60"
             >
               {creating ? <Loader2 size={16} className="animate-spin" /> : <>Continuar al pago <ArrowRight size={16} /></>}
             </button>

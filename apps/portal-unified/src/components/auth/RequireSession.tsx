@@ -16,7 +16,7 @@ export function RequireSession({
   children,
   title,
   text,
-  image = '/assets/provider_dashboard_hero.png',
+  image = '/oficios/sala.jpg',
   showNav = true,
 }: {
   children: ReactNode;

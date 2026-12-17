@@ -116,7 +116,7 @@ function ProyectoDetallePage() {
         </div>
         <Link
           href="/cliente/proyectos"
-          className="v2-rise v2-d2 h-14 px-8 rounded-full bg-primary text-ink text-[13px] font-bold flex items-center justify-center v2-press hover:bg-primary-dark transition-colors"
+          className="v2-rise v2-d2 h-14 px-8 rounded-full bg-primary text-on-primary text-[13px] font-bold flex items-center justify-center v2-press hover:bg-primary-dark transition-colors"
         >
           Volver a mis proyectos
         </Link>
@@ -378,7 +378,7 @@ export default function ProyectoDetallePageGate() {
     <RequireSession
       title="Este proyecto es privado"
       text="Inicia sesión con la cuenta que lo publicó para ver sus ofertas."
-      image="/assets/carpentry.png"
+      image="/oficios/interiores.jpg"
     >
       <ProyectoDetallePage />
     </RequireSession>

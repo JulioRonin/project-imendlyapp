@@ -171,7 +171,7 @@ function OrdersDashboard() {
             </p>
             <Link
               href="/cliente"
-              className="h-14 px-8 inline-flex items-center rounded-full bg-primary text-ink text-[13px] font-bold v2-press hover:bg-primary-dark transition-colors"
+              className="h-14 px-8 inline-flex items-center rounded-full bg-primary text-on-primary text-[13px] font-bold v2-press hover:bg-primary-dark transition-colors"
             >
               Contratar un servicio
             </Link>
@@ -258,7 +258,7 @@ export default function OrdersDashboardGate() {
     <RequireSession
       title="Tus órdenes, en un solo lugar"
       text="Crea tu cuenta o inicia sesión para dar seguimiento a tus servicios, pagos y garantías."
-      image="/assets/plumbing.png"
+      image="/oficios/sala.jpg"
     >
       <OrdersDashboard />
     </RequireSession>

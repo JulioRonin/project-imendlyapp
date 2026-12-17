@@ -320,7 +320,7 @@ export default function ProviderProfile({ params }: { params: any }) {
         {/* Nombre sobre la foto */}
         <div className="absolute inset-x-0 bottom-0 pb-20">
           <div className="max-w-3xl mx-auto px-6 md:px-10">
-            <p className="v3-blur-in text-[10px] font-bold uppercase tracking-[0.18em] text-primary mb-2" style={{ animationDelay: '200ms' }}>
+            <p className="v3-blur-in text-[10px] font-bold uppercase tracking-[0.18em] text-primary-on-dark mb-2" style={{ animationDelay: '200ms' }}>
               {(provider.categories || []).slice(0, 2).join(' · ') || 'Profesional'}
             </p>
             <h1 className="v3-blur-in text-on-dark text-[36px] md:text-[52px] font-semibold tracking-tight leading-[1.02]" style={{ animationDelay: '300ms' }}>
@@ -696,13 +696,13 @@ export default function ProviderProfile({ params }: { params: any }) {
           <Reveal className="mt-10">
             <div className="rounded-[1.75rem] bg-primary-light p-6 space-y-4">
               <div className="flex items-center gap-3.5 text-[13.5px] font-semibold text-ink">
-                <span className="w-10 h-10 shrink-0 rounded-[0.85rem] bg-ink text-primary flex items-center justify-center">
+                <span className="w-10 h-10 shrink-0 rounded-[0.85rem] bg-ink text-primary-on-dark flex items-center justify-center">
                   <ShieldCheck size={18} />
                 </span>
                 Pago seguro con anticipo protegido
               </div>
               <div className="flex items-center gap-3.5 text-[13.5px] font-semibold text-ink">
-                <span className="w-10 h-10 shrink-0 rounded-[0.85rem] bg-ink text-primary flex items-center justify-center">
+                <span className="w-10 h-10 shrink-0 rounded-[0.85rem] bg-ink text-primary-on-dark flex items-center justify-center">
                   <MessageSquare size={18} />
                 </span>
                 Soporte certificado 24/7
