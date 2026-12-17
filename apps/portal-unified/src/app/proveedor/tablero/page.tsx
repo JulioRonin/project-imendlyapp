@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { providerTakeHome, isTier, formatMxn, TIER_LABEL, type ProviderTier } from '@/lib/pricing';
 import { supabase } from '../../../lib/supabase';
+import { categoriasAfines } from '@/lib/oficios';
 import {
   OFFER_STATUS_LABELS, findContactInfo, formatMXN, timeAgo, timingLabel
 } from '../../../lib/tablero';
@@ -80,7 +81,8 @@ export default function TableroProveedorPage() {
         .order('created_at', { ascending: false });
 
       const cats: string[] = (prov?.categories?.length ? prov.categories : [prov?.category]).filter(Boolean);
-      if (onlyMyCategory && cats.length) query = query.in('category', cats);
+      // Incluye las categorías del mismo oficio (Interiores = pintura, pisos…)
+      if (onlyMyCategory && cats.length) query = query.in('category', categoriasAfines(cats));
 
       const { data: projs } = await query;
       const offeredIds = new Set((offs || []).map((o: any) => o.project_id));

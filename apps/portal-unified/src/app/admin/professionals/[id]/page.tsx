@@ -31,10 +31,12 @@ const JUAREZ_ZONES = [
   "Cuatro Siglos", "Las Misiones", "Aeropuerto", "Zaragoza"
 ];
 
+// Primero las categorías de los cinco oficios de lanzamiento; después las
+// anteriores, que se conservan para poder editar perfiles ya existentes.
 const CATEGORIES = [
-  "Electricidad", "Plomería", "Limpieza", "Climas/AC", "Pintura",
-  "Carpintería", "Jardinería", "Cerrajería", "Fumigación", "Carwash",
-  "Remodelación", "Moda y costura", "Pisos", "Herrería"
+  "Limpieza", "Climas/AC", "Electricidad", "Carpintería", "Interiores",
+  "Pintura", "Pisos", "Remodelación", "Plomería", "Jardinería", "Cerrajería",
+  "Fumigación", "Carwash", "Moda y costura", "Herrería"
 ];
 
 const COMMERCIAL_BANKS = [

@@ -150,7 +150,7 @@ export const OFICIOS: Oficio[] = [
     image: '/oficios/interiores.jpg',
     alt: 'Un rodillo, una llana y muestras de piso de madera',
     dbCategories: ['Interiores', 'Pintura', 'Tablaroca', 'Pisos', 'Albañilería', 'Remodelación'],
-    projectCategory: 'Pintura',
+    projectCategory: 'Interiores',
     services: [
       { name: 'Pintura de interiores', modo: 'visita' },
       { name: 'Tablaroca', modo: 'visita' },
@@ -183,4 +183,66 @@ export function atiendeOficio(
 ): boolean {
   const cats = [...(provider.categories ?? []), provider.category].filter(Boolean) as string[];
   return cats.some(c => oficio.dbCategories.some(d => norm(d) === norm(c)));
+}
+
+/** Categorías del mismo oficio: quien entra como "Interiores" también ve proyectos de pintura o pisos, y al revés. */
+export function categoriasAfines(categories: string[]): string[] {
+  const out = new Set(categories);
+  for (const c of categories) oficioDeCategoria(c)?.dbCategories.forEach(d => out.add(d));
+  return [...out];
+}
+
+// ── Alta de profesionales ───────────────────────────────────
+// Especialidades que se pueden elegir al postularse. `id` es el código que se
+// guarda en onboarding_applications.main_specialty y `category` el valor con
+// el que queda el profesional en providers.category al aprobarlo: el mismo
+// mapeo vive en la función activate_provider_on_approval (migración 15).
+export interface Especialidad {
+  id: string;
+  oficio: string;
+  name: string;
+  category: string;
+  subs: string[];
+}
+
+export const ESPECIALIDADES: Especialidad[] = [
+  {
+    id: 'limp', oficio: 'limpieza', name: 'Limpieza', category: 'Limpieza',
+    subs: ['Limpieza de mantenimiento', 'Limpieza profunda', 'Limpieza post-obra', 'Lavado de salas y alfombras', 'Pulido de pisos'],
+  },
+  {
+    id: 'clim', oficio: 'climas', name: 'Climas', category: 'Climas/AC',
+    subs: ['Mantenimiento de minisplit', 'Instalación de minisplit', 'Carga de gas refrigerante', 'Detección de fugas', 'Limpieza de ductos'],
+  },
+  {
+    id: 'elec', oficio: 'electricidad', name: 'Electricidad', category: 'Electricidad',
+    subs: ['Contactos y apagadores', 'Lámparas y ventiladores', 'Revisión de tablero', 'Cortocircuitos', 'Cableado general'],
+  },
+  {
+    id: 'carp', oficio: 'carpinteria', name: 'Carpintería', category: 'Carpintería',
+    subs: ['Reparación de muebles', 'Puertas', 'Clóset a medida', 'Cocina integral', 'Restauración'],
+  },
+  {
+    id: 'inte', oficio: 'interiores', name: 'Interiores', category: 'Interiores',
+    subs: ['Pintura de interiores', 'Pintura de exteriores', 'Tablaroca', 'Pisos y azulejos', 'Resanes y acabados', 'Impermeabilización'],
+  },
+];
+
+// Códigos de solicitudes anteriores al catálogo de cinco oficios: ya no se
+// pueden elegir, pero siguen leyéndose bien en el panel y en la revisión.
+const ESPECIALIDADES_ANTERIORES: Record<string, string> = {
+  plom: 'Plomería', pint: 'Pintura', alba: 'Albañilería', fumi: 'Fumigación',
+};
+
+export const getEspecialidad = (id: string | null | undefined) =>
+  ESPECIALIDADES.find(e => e.id === id);
+
+/** Nombre legible de una especialidad a partir del código guardado. */
+export function especialidadLabel(
+  code: string | null | undefined,
+  otherName?: string | null,
+): string {
+  if (!code) return 'Sin especialidad';
+  if (code === 'otro') return otherName?.trim() || 'Otro oficio';
+  return getEspecialidad(code)?.name ?? ESPECIALIDADES_ANTERIORES[code] ?? code;
 }
