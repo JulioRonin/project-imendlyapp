@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { paymentIntentFor } from '@/lib/server/money';
 import { displayId } from '@/lib/server/ids';
 import { pricingColumns } from '@/lib/server/quotes';
+import { billingActive, providerAccountOrThrow } from '@/lib/server/billing';
 import { PLAN, quote, isTier } from '@/lib/pricing';
 
 const CUSTOM = 'Personalizado o Explica tu necesidad';
@@ -35,6 +36,9 @@ export const POST = handle(async (request) => {
   if (!provider || provider.account_status !== 'active' || !provider.is_verified) {
     throw new HttpError(400, 'Este profesional no está disponible por ahora.');
   }
+
+  // No se crea la orden si el profesional aún no puede ser el comercio del cobro
+  if (billingActive()) await providerAccountOrThrow(provider.id);
 
   const names = [...new Set(body.services.filter(s => typeof s === 'string' && s !== CUSTOM))];
   const { data: catalog } = names.length

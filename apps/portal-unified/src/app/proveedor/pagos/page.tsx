@@ -5,11 +5,14 @@ import { useSearchParams } from 'next/navigation';
 import { ArrowUpRight, Banknote, CircleCheck, Clock, Hourglass, Loader2, ShieldCheck, Snowflake } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { apiPost } from '@/lib/api';
+import Link from 'next/link';
 import { PLAN, TIER_LABEL, formatMxn, pct, isTier } from '@/lib/pricing';
+import { LEGAL_LINKS, LEGAL_VERSION } from '@/lib/legal';
+import { LegalConsent } from '@/components/legal/LegalConsent';
 
 const EYEBROW = 'text-[10px] font-bold uppercase tracking-[0.18em]';
 
-type Connect = { connected: boolean; detailsSubmitted?: boolean; payoutsEnabled?: boolean; dashboardUrl?: string | null };
+type Connect = { connected: boolean; detailsSubmitted?: boolean; payoutsEnabled?: boolean; chargesEnabled?: boolean; dashboardUrl?: string | null };
 
 function PagosPage() {
   const search = useSearchParams();
@@ -20,10 +23,17 @@ function PagosPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [mandateOnFile, setMandateOnFile] = useState(false);
+  const [mandate, setMandate] = useState(false);
 
   const load = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
+    setUserId(user.id);
+    const { data: accepted } = await supabase.from('legal_acceptances').select('id')
+      .eq('user_id', user.id).eq('document', 'mandato_cobro').limit(1);
+    setMandateOnFile((accepted?.length ?? 0) > 0);
     const [{ data: prov }, { data: pays }, { data: open }] = await Promise.all([
       supabase.from('providers').select('tier').eq('id', user.id).single(),
       supabase.from('payouts').select('id, kind, amount, created_at, orders(display_id, service_requested)').eq('provider_id', user.id).order('created_at', { ascending: false }).limit(50),
@@ -43,6 +53,13 @@ function PagosPage() {
     setBusy(true);
     setError(null);
     try {
+      // Evidencia del mandato de cobro antes de abrir la cuenta en Stripe
+      if (!mandateOnFile) {
+        const { error: legalError } = await supabase.from('legal_acceptances')
+          .insert({ user_id: userId, document: 'mandato_cobro', version: LEGAL_VERSION, source: 'app' });
+        if (legalError && legalError.code !== '23505') throw new Error('No pudimos registrar tu aceptación. Intenta de nuevo.');
+        setMandateOnFile(true);
+      }
       const { url } = await apiPost<{ url: string }>('/api/connect/onboarding', {});
       window.location.href = url;
     } catch (e: any) {
@@ -54,7 +71,8 @@ function PagosPage() {
   const received = payouts.reduce((a, p) => a + Number(p.amount), 0);
   const toRelease = pending.reduce((a, o) => a + Number(o.provider_net) - Number(o.released_amount), 0);
   const t = isTier(tier) ? tier : 'verificado';
-  const ready = connect?.connected && connect.detailsSubmitted && connect.payoutsEnabled;
+  const ready = connect?.connected && connect.detailsSubmitted && connect.payoutsEnabled && connect.chargesEnabled;
+  const needsMoreInfo = connect?.connected && connect.detailsSubmitted && connect.payoutsEnabled && !connect.chargesEnabled;
 
   return (
     <div className="flex-1 bg-linen min-h-screen">
@@ -79,7 +97,8 @@ function PagosPage() {
               <>
                 <h2 className="mt-2 text-[24px] font-semibold tracking-tight flex items-center gap-2"><CircleCheck size={22} className="text-mint" /> Pagos activos</h2>
                 <p className="mt-2 text-[14px] font-medium text-white/65 max-w-lg">
-                  Tu dinero llega a tu cuenta bancaria a través de Stripe. Ahí puedes cambiar tu CLABE y ver cada depósito.
+                  Eres el comercio registrado de tus cobros y I mendly cobra en tu nombre. Tu dinero llega a tu cuenta bancaria a
+                  través de Stripe. Ahí puedes cambiar tu CLABE y ver cada depósito.
                 </p>
                 {connect?.dashboardUrl && (
                   <a href={connect.dashboardUrl} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex h-12 px-6 rounded-full bg-white/10 hover:bg-white/15 text-[13px] font-bold items-center gap-2 v2-press">
@@ -90,15 +109,27 @@ function PagosPage() {
             ) : (
               <>
                 <h2 className="mt-2 text-[24px] font-semibold tracking-tight">
-                  {connect?.detailsSubmitted ? 'Stripe está revisando tus datos' : 'Configura dónde recibir tus pagos'}
+                  {needsMoreInfo ? 'Falta un paso para poder cobrar con tarjeta' : connect?.detailsSubmitted ? 'Stripe está revisando tus datos' : 'Configura tus cobros'}
                 </h2>
                 <p className="mt-2 text-[14px] font-medium text-white/65 max-w-lg">
-                  Stripe, nuestro procesador de pagos, te pedirá tu identificación, RFC y la CLABE donde quieres recibir tu dinero.
-                  I mendly no ve ni guarda tus datos bancarios. Sin este paso no podemos enviarte pagos.
+                  Stripe, el procesador de pagos, te pedirá tu identificación, RFC y la CLABE donde quieres recibir tu dinero. Quedas
+                  registrado como el comercio de tus cobros. I mendly no ve ni guarda tus datos bancarios. Sin este paso no puedes
+                  enviar ofertas ni recibir reservas.
                 </p>
+                {!mandateOnFile && (
+                  <div className="mt-5 max-w-lg rounded-[1.25rem] bg-white p-1">
+                    <LegalConsent id="pagos-mandato" checked={mandate} onChange={setMandate}>
+                      Autorizo a I mendly a <strong className="text-ink font-semibold">cobrar en mi nombre y por mi cuenta</strong> el
+                      precio de los servicios que preste a clientes de la plataforma, a través de Stripe, y a retener y liberar esos
+                      pagos conforme a los{' '}
+                      <Link href={LEGAL_LINKS.profesionales} target="_blank">Términos para profesionales</Link>. Es un mandato de cobro
+                      (comisión mercantil) que puedo terminar dándome de baja.
+                    </LegalConsent>
+                  </div>
+                )}
                 <button
                   onClick={startOnboarding}
-                  disabled={busy}
+                  disabled={busy || (!mandateOnFile && !mandate)}
                   className="mt-6 h-14 px-7 rounded-full bg-primary text-ink text-[13px] font-bold inline-flex items-center gap-2 v2-press disabled:opacity-60"
                 >
                   {busy ? <Loader2 size={16} className="animate-spin" /> : <>{connect?.connected ? 'Continuar mi registro' : 'Configurar con Stripe'} <ArrowUpRight size={16} /></>}

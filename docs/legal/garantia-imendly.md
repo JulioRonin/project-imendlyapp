@@ -1,13 +1,13 @@
 # Garantía I mendly — Términos y Alcances
 > Borrador de trabajo v1.0 · Para revisión de abogado antes de publicar
-> Este documento blinda lo que prometemos: cobertura real, topada y con condiciones claras.
+> Este documento blinda lo que prometemos: un compromiso real, topado y con condiciones claras.
 
 ---
 
 ## 1. Qué ES la Garantía I mendly
 
-La Garantía I mendly es una **cobertura comercial limitada y voluntaria** que I mendly
-ofrece como beneficio adicional a los Clientes que contratan y pagan servicios
+La Garantía I mendly es un **compromiso comercial propio, limitado y voluntario** que I mendly
+asume, sin cobro alguno y con recursos propios, con los Clientes que contratan y pagan servicios
 **íntegramente dentro de la plataforma**.
 
 **NO es:** un seguro, una fianza, ni una garantía ilimitada. No convierte a I mendly
@@ -19,7 +19,7 @@ tecnológico que verifica proveedores y protege los pagos.
 
 1. El servicio fue contratado a través de la plataforma (oferta aceptada en la app).
 2. **El 100% del pago —incluido el anticipo— se realizó dentro de la plataforma.**
-   Pagos en efectivo o por fuera anulan la cobertura por completo.
+   Pagos en efectivo o por fuera dejan sin efecto la garantía.
 3. El Proveedor tenía estatus de Verificado o Certificado al momento del servicio.
 4. El reclamo se presentó dentro de la app en un máximo de **15 días naturales**
    posteriores a la entrega del trabajo.
@@ -34,7 +34,7 @@ Ante un trabajo con defectos atribuibles al Proveedor, I mendly resolverá,
 - **Re-ejecución:** corregir o re-hacer el trabajo con el mismo u otro Proveedor
   certificado, sin costo adicional para el Cliente; o
 - **Reembolso:** devolver hasta el monto efectivamente pagado en la plataforma,
-  con un **tope máximo de $10,000 MXN por proyecto** `[TOPE — ajustar según fondo]`.
+  con el tope por proyecto definido en `PLAN.guaranteeCap` (`apps/portal-unified/src/lib/pricing.ts`), hoy $5,000 MXN.
 
 El tope aplica por proyecto, no por reclamo. La vía de resolución la decide I mendly
 según el dictamen de mediación.
@@ -59,7 +59,7 @@ según el dictamen de mediación.
 3. I mendly media y dictamina en un máximo de **72 horas hábiles** tras recibir
    ambas versiones.
 4. La resolución (re-ejecución o reembolso topado) se ejecuta y queda registrada.
-   La decisión de mediación agota la cobertura para ese reclamo.
+   La decisión de mediación agota la garantía para ese reclamo.
 
 ## 6. Cambios que esto exige en los T&C actuales
 
@@ -68,7 +68,7 @@ calidad de los trabajos". Con la Garantía, esa cláusula se **sustituye** por:
 
 > "I mendly no es garante general de los trabajos realizados por los Proveedores.
 > Sin perjuicio de lo anterior, I mendly ofrece la 'Garantía I mendly', una
-> cobertura comercial limitada, sujeta a los términos, condiciones, topes y
+> compromiso comercial limitado, sin costo, sujeto a los términos, condiciones, topes y
 > exclusiones publicados en [URL], aplicable únicamente a servicios pagados
 > íntegramente dentro de la plataforma."
 
@@ -82,7 +82,7 @@ cobro directo), con derecho de apelación.
 | ✅ Decir siempre | ❌ Nunca decir |
 |---|---|
 | "Proveedores verificados y certificados" | "100% seguro" / "cero riesgo" |
-| "Garantía I mendly de hasta $10,000 MXN" | "Garantizamos que nada saldrá mal" |
+| "Garantía I mendly de hasta $5,000 MXN" | "Garantizamos que nada saldrá mal" |
 | "Tu pago y tu anticipo, protegidos en la plataforma" | "Garantía total" / "sin límites" |
 | "Si algo sale mal, respondemos: lo corregimos o te reembolsamos hasta el tope" | "Nos hacemos responsables de todo" |
 | "Dentro de la app estás protegido; fuera de ella, el trato es solo entre ustedes" | Cualquier promesa absoluta |
@@ -91,11 +91,13 @@ cobro directo), con derecho de apelación.
 publicidad engañosa + crisis de reputación. La garantía topada y clara es
 igual de vendedora y es defendible.
 
-## 8. Operación del fondo de garantía (interno, no se publica)
+## 8. Reserva interna para la garantía (interno, no se publica)
 
-- Cada comisión cobrada aporta **1.5–2 puntos porcentuales** a un fondo separado.
-- Ningún reclamo se paga fuera del fondo; si el fondo no alcanza, la vía es
-  re-ejecución (que el Proveedor responsable absorbe).
+- La garantía NO es un seguro: no se cobra prima ni cargo al Cliente por ella, y la tarifa de servicio
+  no la "cubre". Nunca usar las palabras seguro, prima, póliza, cobertura o fondo de garantía en textos públicos.
+- I mendly aparta de **sus propios ingresos** una reserva contable equivalente a 1.5 puntos del precio de cada trabajo.
+  Es dinero de I mendly, no un fondo de terceros.
+- Si la reserva no alcanza, la vía es la corrección del trabajo, que el Proveedor responsable absorbe.
 - Meta de siniestralidad: reclamos pagados < 3% del volumen transaccionado.
   Si se supera 2 meses seguidos: revisar topes, exclusiones o proveedores
   reincidentes.

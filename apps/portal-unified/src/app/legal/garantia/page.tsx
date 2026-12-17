@@ -30,8 +30,13 @@ export default function GarantiaPage() {
     >
       <Section n={1} title="Qué es">
         <p>
-          La Garantía I mendly es una <strong>cobertura comercial limitada y voluntaria</strong> que ofrecemos a los clientes que
-          contratan y pagan servicios íntegramente dentro de la plataforma.
+          La Garantía I mendly es un <strong>compromiso comercial propio, limitado y voluntario</strong> que I mendly asume con
+          los clientes que contratan y pagan servicios íntegramente dentro de la plataforma. Es parte de nuestra atención a
+          quejas.
+        </p>
+        <p>
+          <strong>No se cobra por ella.</strong> No pagas prima ni cargo alguno a cambio, y I mendly la cumple con sus propios
+          recursos.
         </p>
         <p>
           No es un seguro, una fianza ni una garantía ilimitada. No convierte a I mendly en garante general de los trabajos,
@@ -43,14 +48,14 @@ export default function GarantiaPage() {
         <p>Deben cumplirse todas estas condiciones:</p>
         <ol>
           <li>Contrataste el servicio en la app, aceptando una oferta.</li>
-          <li><strong>Pagaste el 100% dentro de la app, incluido el anticipo.</strong> Cualquier pago por fuera anula la cobertura.</li>
+          <li><strong>Pagaste el 100% dentro de la app, incluido el anticipo.</strong> Cualquier pago por fuera deja sin efecto la garantía.</li>
           <li>El profesional estaba verificado o certificado al momento del servicio.</li>
           <li>Reportaste el problema en la app dentro de los <strong>{PLAN.claimDays} días naturales</strong> siguientes a la entrega.</li>
           <li>Permites revisar el trabajo con fotos, visita o videollamada, y participas en la mediación.</li>
         </ol>
       </Section>
 
-      <Section n={3} title="Qué cubre y hasta cuánto">
+      <Section n={3} title="Qué incluye y hasta cuánto">
         <p>Ante un defecto atribuible al profesional, I mendly resuelve con una de estas dos vías, según el dictamen de mediación:</p>
         <ul>
           <li><strong>Corrección:</strong> el mismo u otro profesional certificado corrige o rehace el trabajo, sin costo para ti.</li>
@@ -79,7 +84,7 @@ export default function GarantiaPage() {
           <li>Reporta desde la orden en la app, con fotos y una descripción, dentro de los {PLAN.claimDays} días naturales. El pago al profesional se congela.</li>
           <li>El profesional tiene 48 horas para responder con su versión y evidencia.</li>
           <li>Nuestro equipo media y dictamina en un máximo de 72 horas hábiles después de recibir ambas versiones.</li>
-          <li>La resolución se ejecuta y queda registrada. El dictamen agota la cobertura para ese reclamo.</li>
+          <li>La resolución se ejecuta y queda registrada. El dictamen cierra ese reclamo.</li>
         </ol>
         <p>
           Esta garantía se suma a los derechos que te da la Ley Federal de Protección al Consumidor; no los sustituye ni los

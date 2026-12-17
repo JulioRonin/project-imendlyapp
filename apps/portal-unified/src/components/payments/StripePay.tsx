@@ -58,7 +58,7 @@ function PayForm({ amount, returnUrl, onDone, label }: { amount: number; returnU
       setError(error.message || 'No pudimos procesar el pago.');
       return;
     }
-    // OXXO y SPEI quedan "en proceso" hasta que llega el dinero; el webhook lo confirma
+    // Un medio de pago diferido queda "en proceso" hasta que llega el dinero; el webhook lo confirma
     onDone(paymentIntent?.status === 'succeeded' ? 'succeeded' : 'processing');
   };
 
@@ -81,7 +81,7 @@ function PayForm({ amount, returnUrl, onDone, label }: { amount: number; returnU
   );
 }
 
-/** Formulario de pago de Stripe (tarjeta, OXXO o SPEI según lo activado en el Dashboard). */
+/** Formulario de pago de Stripe. Muestra los medios que admiten al profesional como comercio registrado: hoy, tarjeta. */
 export function StripePay(props: { clientSecret: string; amount: number; returnUrl: string; onDone: (r: PayResult) => void; label?: string }) {
   const stripe = useMemo(getStripe, []);
   if (!stripe) {

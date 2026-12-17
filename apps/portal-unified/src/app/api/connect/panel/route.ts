@@ -18,6 +18,7 @@ export const POST = handle(async (request) => {
     connected: true,
     detailsSubmitted: ready,
     payoutsEnabled: !!account.payouts_enabled,
+    chargesEnabled: !!account.charges_enabled && account.capabilities?.card_payments === 'active',
     dashboardUrl: login?.url ?? null,
   });
 });

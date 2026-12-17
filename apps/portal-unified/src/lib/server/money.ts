@@ -3,11 +3,16 @@ import type Stripe from 'stripe';
 import { PLAN } from '@/lib/pricing';
 import { stripe, cents, HttpError } from './stripe';
 import { supabaseAdmin } from './supabaseAdmin';
+import { providerAccountOrThrow } from './billing';
 
 // ═════════════════════════════════════════════════════════════
 // Ciclo del dinero de una orden. Solo se llama desde rutas del servidor.
 //
-//   cobro al cliente ─▶ saldo de la plataforma ─▶ transferencia al profesional
+//   cobro al cliente ─▶ saldo en Stripe ─▶ transferencia al profesional
+//
+// I mendly cobra como comisionista del profesional. Cada cobro lleva
+// on_behalf_of: el comercio registrado ante Stripe es el profesional, no la
+// plataforma. Por eso su cuenta debe estar lista antes de que el cliente pague.
 //
 // Cada transferencia se liga al cobro que la financia (source_transaction) y
 // usa una llave de idempotencia por orden y tipo: aunque el cron o el webhook
@@ -33,7 +38,7 @@ export async function loadOrder(orderId: string) {
   return data;
 }
 
-/** Cliente de Stripe por usuario: necesario para transferencias SPEI y para guardar métodos. */
+/** Cliente de Stripe por usuario: liga sus cobros y permite guardar métodos de pago. */
 async function stripeCustomerFor(userId: string): Promise<string> {
   const { data: row } = must(await db().from('billing_customers').select('stripe_customer_id').eq('user_id', userId).maybeSingle());
   if (row?.stripe_customer_id) return row.stripe_customer_id;
@@ -59,10 +64,18 @@ export async function paymentIntentFor(order: any, kind: PaymentKind) {
   if (existing?.status === 'succeeded' || existing?.status === 'processing') {
     throw new HttpError(409, existing.status === 'succeeded' ? 'Este pago ya se realizó.' : 'Tu pago se está procesando.');
   }
+  // El profesional es el comercio registrado del cobro (comisión mercantil de cobro)
+  const merchant = await providerAccountOrThrow(order.provider_id);
+
   if (existing?.stripe_payment_intent_id) {
     const pi = await stripe().paymentIntents.retrieve(existing.stripe_payment_intent_id);
-    if (pi.status !== 'canceled' && pi.status !== 'succeeded' && pi.amount === cents(amount)) {
+    const sameMerchant = (typeof pi.on_behalf_of === 'string' ? pi.on_behalf_of : pi.on_behalf_of?.id) === merchant;
+    if (pi.status !== 'canceled' && pi.status !== 'succeeded' && pi.amount === cents(amount) && sameMerchant) {
       return { clientSecret: pi.client_secret!, amount };
+    }
+    // Un cobro abierto con otro monto o sin comercio registrado ya no sirve
+    if (pi.status !== 'canceled' && pi.status !== 'succeeded') {
+      try { await stripe().paymentIntents.cancel(pi.id); } catch { /* ya no estaba abierto */ }
     }
   }
 
@@ -73,12 +86,15 @@ export async function paymentIntentFor(order: any, kind: PaymentKind) {
       amount: cents(amount),
       currency: 'mxn',
       customer,
-      automatic_payment_methods: { enabled: true }, // tarjeta, OXXO y SPEI según lo activado en el Dashboard
+      // Solo se ofrecen los medios que admiten al profesional como comercio: hoy, tarjeta.
+      // SPEI no admite on_behalf_of en Stripe, así que no aparece.
+      automatic_payment_methods: { enabled: true },
+      on_behalf_of: merchant,
       description: `${label} · ${order.display_id} · ${order.service_requested}`.slice(0, 350),
       transfer_group: order.id,
       metadata: { order_id: order.id, kind, display_id: order.display_id },
     },
-    { idempotencyKey: `pi-${order.id}-${kind}-${cents(amount)}-${existing?.stripe_payment_intent_id ?? 'new'}` },
+    { idempotencyKey: `pi-${order.id}-${kind}-${cents(amount)}-${merchant}-${existing?.stripe_payment_intent_id ?? 'new'}` },
   );
 
   must(await db().from('payments').upsert(
@@ -88,7 +104,7 @@ export async function paymentIntentFor(order: any, kind: PaymentKind) {
   return { clientSecret: pi.client_secret!, amount };
 }
 
-/** Webhook: un pago se completó (tarjeta al instante; OXXO/SPEI cuando llega el dinero). */
+/** Webhook: un pago se completó. */
 export async function onPaymentSucceeded(pi: Stripe.PaymentIntent) {
   const { data: payment } = must(await db().from('payments').select('*').eq('stripe_payment_intent_id', pi.id).maybeSingle());
   if (!payment || payment.status === 'succeeded') return;
@@ -160,6 +176,8 @@ export async function syncAccount(account: Stripe.Account) {
   must(await db().from('providers').update({
     stripe_details_submitted: !!account.details_submitted,
     stripe_payouts_enabled: !!account.payouts_enabled,
+    // Puede ser comercio registrado: acepta cobros con tarjeta a su nombre
+    stripe_charges_enabled: !!account.charges_enabled && account.capabilities?.card_payments === 'active',
   }).eq('stripe_account_id', account.id));
 }
 

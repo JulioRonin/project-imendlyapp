@@ -8,7 +8,7 @@ export function PriceBreakdown({ subtotal, clientFee, total, deposit, balance, d
 }) {
   const rows: Row[] = [
     { label: 'Precio del profesional', value: subtotal },
-    { label: 'Tarifa de servicio', value: clientFee, hint: 'Cubre el pago protegido y la Garantía I mendly', muted: true },
+    { label: 'Tarifa de servicio', value: clientFee, hint: 'Uso de la plataforma, pago en la app y atención a quejas', muted: true },
     { label: 'Total', value: total, strong: true },
   ];
   const split = deposit != null && balance != null && balance > 0 && deposit > 0;

@@ -26,7 +26,7 @@ const QS = [
     {l:'D',t:'Le das el contacto de un colega que no está en I mendly para que lo contraten directamente.',ok:false,r:'Facilitar que el cliente evite la plataforma también viola el espíritu del contrato, aunque sea a través de un tercero.'},
   ]},
   {id:'q03',m:'mod-01',t:'¿Cuál de los siguientes comportamientos puede resultar en la PÉRDIDA PERMANENTE de tu badge "Certificado I mendly"?',o:[
-    {l:'A',t:'Llegar 20 minutos tarde a un servicio sin avisar.',ok:false,r:'Un retraso sin aviso es una falta, pero no causa pérdida del badge directamente. Genera una mala calificación y posiblemente una advertencia.'},
+    {l:'A',t:'Llegar 20 minutos tarde a un servicio sin avisar.',ok:false,r:'Un retraso sin aviso afecta tu calificación con el cliente, pero no causa pérdida del badge directamente.'},
     {l:'B',t:'Recibir tres disputas resueltas en tu contra en un período de seis meses.',ok:true,r:'Tres disputas perdidas en seis meses activa la pérdida automática del badge. El sistema protege la confianza de los clientes: si consistentemente el trabajo no cumple, el badge no puede mantenerse.'},
     {l:'C',t:'No responder un mensaje del cliente durante las primeras 2 horas.',ok:false,r:'Un solo retraso en respuesta no causa pérdida del badge. El estándar de I mendly es responder en menos de 30 minutos durante un servicio activo.'},
     {l:'D',t:'Cobrar en efectivo de manera excepcional cuando la app presenta fallas técnicas.',ok:false,r:'Si la app falla, reportarlo a soporte y reprogramar es lo correcto. Cobrar fuera de la plataforma comprobadamente puede resultar en baja definitiva.'},
@@ -51,21 +51,21 @@ const QS = [
   ]},
   {id:'q07',m:'mod-02',t:'Tienes un servicio confirmado a las 10:00 AM. A las 9:30 AM sabes que llegarás a las 10:45 AM por tráfico. ¿Qué debes hacer?',o:[
     {l:'A',t:'Llegar a las 10:45 AM y disculparte en persona — el tráfico le pasa a todos.',ok:false,r:'No avisar del retraso es una falta de respeto al tiempo del cliente.'},
-    {l:'B',t:'Enviar un mensaje por el chat de la app en ese momento explicando el retraso y la hora estimada de llegada.',ok:true,r:'Avisar con anticipación, por el canal oficial, con la nueva hora estimada es exactamente el protocolo correcto. El cliente puede reorganizar su tiempo y queda registro.'},
+    {l:'B',t:'Enviar un mensaje por el chat de la app en ese momento explicando el retraso y la hora estimada de llegada.',ok:true,r:'Avisar con anticipación, por el canal oficial, con la nueva hora estimada es exactamente la buena práctica. El cliente puede reorganizar su tiempo y queda registro.'},
     {l:'C',t:'Cancelar el servicio — si no puedes llegar puntual, mejor no ir.',ok:false,r:'Cancelar por un retraso de 45 minutos cuando puedes comunicarlo es una solución desproporcionada.'},
     {l:'D',t:'No hacer nada — el cliente entenderá cuando llegues.',ok:false,r:'Nunca asumas que el cliente "entenderá".'},
   ]},
-  {id:'q08',m:'mod-02',t:'¿Cuál de estas acciones es parte del protocolo recomendado por I mendly ANTES de llegar al servicio?',o:[
+  {id:'q08',m:'mod-02',t:'¿Cuál de estas acciones es una buena práctica recomendada en I mendly ANTES de llegar al servicio?',o:[
     {l:'A',t:'Llamar al cliente por teléfono la noche anterior para confirmar.',ok:false,r:'Las comunicaciones deben hacerse a través del chat de la app, no por llamada, para mantener el registro oficial.'},
-    {l:'B',t:'Enviar un mensaje por el chat de la app 30 minutos antes confirmando que estás en camino.',ok:true,r:'El protocolo I mendly establece enviar confirmación de llegada ~30 minutos antes por el chat oficial. Tranquiliza al cliente y demuestra el profesionalismo que diferencia a un proveedor 5 estrellas.'},
-    {l:'C',t:'Verificar si el cliente publicó el servicio en otras plataformas para comparar precios.',ok:false,r:'Esta conducta no forma parte del protocolo y puede indicar intención de contactar al cliente fuera de la plataforma.'},
+    {l:'B',t:'Enviar un mensaje por el chat de la app 30 minutos antes confirmando que estás en camino.',ok:true,r:'La buena práctica es enviar confirmación de llegada ~30 minutos antes por el chat oficial. Tranquiliza al cliente y demuestra el profesionalismo que diferencia a un proveedor 5 estrellas.'},
+    {l:'C',t:'Verificar si el cliente publicó el servicio en otras plataformas para comparar precios.',ok:false,r:'Esta conducta no es una buena práctica y puede indicar intención de contactar al cliente fuera de la plataforma.'},
     {l:'D',t:'Esperar a que el cliente te contacte — si no lo hace, es que no necesita confirmación.',ok:false,r:'No esperes a que el cliente tome la iniciativa.'},
   ]},
   {id:'q09',m:'mod-02',t:'El cliente te envía un mensaje por el chat preguntando si puedes traer un material específico para el servicio. ¿En cuánto tiempo deberías responder?',o:[
     {l:'A',t:'24 horas — tienes un día completo de margen.',ok:false,r:'24 horas es demasiado tiempo para una consulta de un servicio activo o próximo.'},
     {l:'B',t:'Cuando termines tu trabajo actual — el cliente puede esperar.',ok:false,r:'Si estás en otro servicio, al menos envía un mensaje breve reconociendo que leíste y que responderás en X tiempo.'},
     {l:'C',t:'Máximo 30 minutos para mensajes relacionados con un servicio activo o próximo.',ok:true,r:'El estándar de I mendly es responder en máximo 30 minutos durante servicios activos o próximos. Este tiempo de respuesta rápida es uno de los factores que más impacta en las calificaciones de 5 estrellas.'},
-    {l:'D',t:'No es necesario responder — si el material es necesario lo llevas, si no, no.',ok:false,r:'No responder mensajes del cliente es una falta grave al protocolo.'},
+    {l:'D',t:'No es necesario responder — si el material es necesario lo llevas, si no, no.',ok:false,r:'No responder mensajes del cliente es una mala práctica con el cliente.'},
   ]},
   {id:'q10',m:'mod-02',t:'Revisas una solicitud y te das cuenta de que el trabajo supera tu nivel de conocimiento técnico. ¿Cuál es la acción más correcta?',o:[
     {l:'A',t:'Aceptar de todas formas y aprender en el camino — el cliente no sabrá la diferencia.',ok:false,r:'Aceptar trabajos fuera de tu capacidad técnica es peligroso.'},
@@ -247,7 +247,7 @@ export const Step6Exam: React.FC<{ onNext: () => void; onBack: () => void }> = (
             </span>
             <p className={`${EYEBROW} text-primary-deep`}>Certificación oficial</p>
             <h2 className="mt-2 text-[28px] font-semibold tracking-tight leading-tight text-ink">Demuestra que dominas el estándar I mendly</h2>
-            <p className="mt-3 text-[14px] font-medium text-muted">Valores, protocolos y estándares de calidad que hacen de I mendly la plataforma de confianza para servicios del hogar.</p>
+            <p className="mt-3 text-[14px] font-medium text-muted">Valores, buenas prácticas y estándares de servicio que hacen de I mendly la plataforma de confianza para servicios del hogar.</p>
 
             <div className="grid grid-cols-3 gap-2.5 mt-6">
               <div className="bg-sand p-4 rounded-[1.25rem] text-center">

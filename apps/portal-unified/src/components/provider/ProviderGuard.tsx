@@ -67,7 +67,7 @@ export function ProviderGuard({ children }: { children: ReactNode }) {
     application: 'Recibida',
     revision: 'En revisión de documentos',
     interview: 'Entrevista',
-    training: 'Capacitación',
+    training: 'Orientación',
   };
 
   return (

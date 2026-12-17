@@ -116,7 +116,7 @@ export function OrderActions({ order, onChanged }: { order: any; onChanged: (pat
           </p>
           <div className="flex flex-col sm:flex-row gap-3">
             <Btn action="iniciar" label="Iniciar trabajo" />
-            <Btn action="cancelar" label="Cancelar" tone="danger" confirmText="¿Cancelar este trabajo? Se reembolsará al cliente y cuenta como falta." />
+            <Btn action="cancelar" label="Cancelar" tone="danger" confirmText="¿Cancelar este trabajo? Se reembolsará al cliente y la cancelación queda en tu historial." />
           </div>
         </div>
       )}
