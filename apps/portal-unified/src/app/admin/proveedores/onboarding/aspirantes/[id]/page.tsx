@@ -2,6 +2,7 @@
 
 import { useState, useEffect, use } from 'react';
 import { supabase } from '@/lib/supabase';
+import { especialidadLabel } from '@/lib/oficios';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import Link from 'next/link';
 import {
@@ -143,7 +144,7 @@ export default function CandidateDetailPage({ params }: { params: Promise<{ id: 
   }
 
   const currentStage = STAGES.find(s => s.id === candidate.status);
-  const specialty = candidate.main_specialty === 'otro' ? candidate.other_specialty_name : candidate.main_specialty;
+  const specialty = especialidadLabel(candidate.main_specialty, candidate.other_specialty_name);
 
   return (
     <main className="min-h-screen bg-linen flex">
@@ -228,7 +229,7 @@ export default function CandidateDetailPage({ params }: { params: Promise<{ id: 
                   <div className="sm:col-span-2 bg-sand rounded-[1.25rem] p-5">
                     <p className={`${EYEBROW} mb-2`}>Descripción de especialidad</p>
                     <p className="text-[14px] font-medium text-ink/80 leading-relaxed">
-                      {candidate.is_other_specialty ? candidate.other_specialty_description : `Proveedor experto en ${candidate.main_specialty}.`}
+                      {candidate.is_other_specialty ? candidate.other_specialty_description : `Profesional de ${specialty}.`}
                     </p>
                   </div>
                 </div>

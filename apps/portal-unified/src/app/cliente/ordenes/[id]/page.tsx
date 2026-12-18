@@ -33,8 +33,8 @@ function paymentLabel(o: any): { label: string; cls: string } {
   if (o.payment_status === 'due_on_delivery') return { label: 'Pagas al terminar', cls: 'bg-primary-light text-primary-deep' };
   if (o.payment_status === 'not_required') return { label: 'Sin costo', cls: 'bg-sand text-muted' };
   if (o.price_status === 'pending_quote') return { label: 'Por cotizar', cls: 'bg-sand text-muted' };
-  if (o.price_status === 'quoted') return { label: 'Precio por aprobar', cls: 'bg-primary text-ink' };
-  return { label: 'Pago pendiente', cls: 'bg-primary text-ink' };
+  if (o.price_status === 'quoted') return { label: 'Precio por aprobar', cls: 'bg-primary text-on-primary' };
+  return { label: 'Pago pendiente', cls: 'bg-primary text-on-primary' };
 }
 
 const CANCEL_REASONS = [
@@ -169,7 +169,7 @@ function OrderDetailsPage() {
       <p className="text-[14px] font-medium text-muted mb-8">El enlace es inválido o la orden ya no existe.</p>
       <Link
         href="/cliente"
-        className="h-14 px-8 inline-flex items-center rounded-full bg-primary text-ink text-[13px] font-bold v2-press hover:bg-primary-dark transition-colors"
+        className="h-14 px-8 inline-flex items-center rounded-full bg-primary text-on-primary text-[13px] font-bold v2-press hover:bg-primary-dark transition-colors"
       >
         Volver al inicio
       </Link>
@@ -227,7 +227,7 @@ function OrderDetailsPage() {
           <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-primary/20 blur-3xl pointer-events-none" />
           <div className="relative flex items-end justify-between gap-6">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary mb-3">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary-on-dark mb-3">
                 Monto del servicio
               </p>
               <p className="text-[44px] md:text-[52px] font-bold tracking-tight leading-none tabular-nums">
@@ -344,7 +344,7 @@ function OrderDetailsPage() {
               <button
                 onClick={() => act('confirmar')}
                 disabled={busy !== null}
-                className="w-full h-14 rounded-full bg-primary text-ink text-[13px] font-bold flex items-center justify-center gap-2 v2-press disabled:opacity-60"
+                className="w-full h-14 rounded-full bg-primary text-on-primary text-[13px] font-bold flex items-center justify-center gap-2 v2-press disabled:opacity-60"
               >
                 {busy === 'confirmar' ? <Loader2 size={16} className="animate-spin" /> : <><CircleCheck size={16} /> El trabajo quedó bien, confirmar entrega</>}
               </button>
@@ -400,7 +400,7 @@ function OrderDetailsPage() {
                         {stage.label}
                       </h4>
                       {stage.active && !stage.done && (
-                        <span className="inline-flex items-center h-6 px-2.5 rounded-full bg-primary text-ink text-[10px] font-bold">
+                        <span className="inline-flex items-center h-6 px-2.5 rounded-full bg-primary text-on-primary text-[10px] font-bold">
                           Actual
                         </span>
                       )}
@@ -460,7 +460,7 @@ function OrderDetailsPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <button className="h-14 rounded-full bg-primary text-ink text-[13px] font-bold flex items-center justify-center gap-2.5 v2-press hover:bg-primary-dark transition-colors">
+                <button className="h-14 rounded-full bg-primary text-on-primary text-[13px] font-bold flex items-center justify-center gap-2.5 v2-press hover:bg-primary-dark transition-colors">
                   <MessageCircle size={16} /> Abrir chat
                 </button>
                 <button className="h-14 rounded-full bg-cream border border-line text-ink text-[13px] font-semibold flex items-center justify-center gap-2.5 v2-press hover:bg-sand transition-colors">

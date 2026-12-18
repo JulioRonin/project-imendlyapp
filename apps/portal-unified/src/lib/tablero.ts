@@ -1,15 +1,13 @@
 // Utilidades del Tablero de Proyectos (oferta-demanda)
 
+// Categorías del tablero: los cinco oficios de lanzamiento, con el mismo
+// valor que providers.category para que cada proyecto llegue a quien lo atiende.
 export const PROJECT_CATEGORIES = [
-  'Electricidad',
-  'Plomería',
-  'Pintura',
-  'Climas/AC',
   'Limpieza',
-  'Albañilería',
+  'Climas/AC',
+  'Electricidad',
   'Carpintería',
-  'Fumigación',
-  'Herrería',
+  'Interiores',
   'Otro',
 ] as const;
 

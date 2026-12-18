@@ -26,6 +26,8 @@
   --im-text-on-dark:   #F8F5F0;   /* Moon Text */
   --im-white:          #FFFFFF;
   --im-line:           rgba(17, 17, 17, 0.07);
+  --im-on-primary:      var(--im-ink-950);      /* texto sobre el color primario */
+  --im-primary-on-dark: var(--im-peach-500);    /* acento sobre fondos oscuros */
 
   /* nombres de superficie que usa la app */
   --im-linen:      var(--im-cloud-50);
@@ -80,6 +82,8 @@
   --color-primary-dark: var(--im-clay-dk);
   --color-primary-light: var(--im-clay-lt);
   --color-primary-deep: var(--im-peach-deep);
+  --color-on-primary: var(--im-on-primary);
+  --color-primary-on-dark: var(--im-primary-on-dark);
   --color-clay-deep: var(--im-clay-deep);
   --color-sage: var(--im-sage);
   --color-sage-light: var(--im-sage-lt);
@@ -314,3 +318,117 @@ body {
   .v3-exit-up { animation: none; opacity: 0; }
   .v3-panel, .v3-photo { transition: none; }
 }
+
+/* ═══════════════════════════════════════════════════════════
+   UI v4 — "Maison" (portal de clientes)
+   Piedra cálida, tinta, esquinas rectas y fotografía de objeto.
+   Concepto aprobado: portada con la sala y ficha de oficio.
+   ═══════════════════════════════════════════════════════════ */
+:root {
+  --m-ground: #ECE9E3;   /* fondo */
+  --m-paper:  #F7F5F1;   /* tarjetas y superficies */
+  --m-ink:    #1B1A18;   /* texto y botones */
+  --m-ash:    #6B665F;   /* texto secundario */
+  --m-rule:   #D5D1C8;   /* líneas */
+  --m-tile:   #E1DDD5;   /* fondos de foto y marcadores de posición */
+}
+
+@theme inline {
+  --color-m-ground: var(--m-ground);
+  --color-m-paper: var(--m-paper);
+  --color-m-ink: var(--m-ink);
+  --color-m-ash: var(--m-ash);
+  --color-m-rule: var(--m-rule);
+  --color-m-tile: var(--m-tile);
+}
+
+/* Etiqueta en versalitas: rótulos, botones y metadatos.
+   Son utilidades de Tailwind (@utility) para que acepten variantes como md: */
+@utility m-label {
+  font-size: 10.5px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  @media (min-width: 768px) { font-size: 11px; }
+}
+@utility m-card-shadow { box-shadow: 0 18px 40px rgba(27, 26, 24, 0.10); }
+@utility m-chip-shadow { box-shadow: 0 2px 8px rgba(27, 26, 24, 0.14); }
+
+/* Entrada silenciosa: solo opacidad y un desplazamiento corto */
+@keyframes m-fade {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+.m-fade { animation: m-fade 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes m-splash-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+.m-splash-out { animation: m-splash-out 0.6s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .m-fade { animation: none; opacity: 1; transform: none; }
+}
+
+/* Foco visible en todo lo que vive dentro del portal nuevo */
+.m-scope :focus-visible { outline: 2px solid var(--m-ink); outline-offset: 2px; }
+.m-scope .m-on-ink:focus-visible { outline-color: #ffffff; }
+
+/* ── Tema del portal de clientes ──────────────────────────────
+   .maison envuelve todo /cliente (src/app/cliente/layout.tsx).
+   Redefine los tokens que usan las pantallas internas para que
+   compartan la paleta y las esquinas rectas de la portada. */
+.maison {
+  --im-linen: var(--m-ground);
+  --im-sand: var(--m-tile);
+  --im-cream: var(--m-paper);
+  --im-ink: var(--m-ink);
+  --im-muted: var(--m-ash);
+  --im-faint: #85807A;
+  --im-line: var(--m-rule);
+
+  /* el acento deja de ser durazno/lavanda: es tinta */
+  --im-clay: var(--m-ink);
+  --im-clay-dk: #000000;
+  --im-clay-lt: var(--m-tile);
+  --im-clay-deep: var(--m-ash);
+  --im-peach-deep: var(--m-ink);
+  --im-on-primary: #FFFFFF;
+  --im-primary-on-dark: var(--m-rule);
+  --im-lavender-400: var(--m-ink);
+  --im-lavender-200: var(--m-tile);
+  --im-lavender-deep: var(--m-ash);
+
+  background: var(--m-ground);
+  color: var(--m-ink);
+}
+
+/* Esquinas rectas en todo el portal; solo se conservan los círculos marcados */
+.maison *:not(.m-round):not(.animate-spin),
+.maison *:not(.m-round):not(.animate-spin)::before,
+.maison *:not(.m-round):not(.animate-spin)::after {
+  border-radius: 0 !important;
+}
+
+/* Superficies heredadas: sin vidrio, sin degradados de color */
+.maison .glass {
+  background: var(--m-paper);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid var(--m-rule);
+  box-shadow: 0 18px 40px rgba(27, 26, 24, 0.10);
+}
+.maison .v2-hero-grad,
+.maison .v3-night-grad,
+.maison .v3-verified-grad { background: var(--m-ink); }
+.maison .v2-shadow-soft { box-shadow: none; border: 1px solid var(--m-rule); }
+.maison .v2-shadow-lift,
+.maison .v2-shadow-float { box-shadow: 0 18px 40px rgba(27, 26, 24, 0.10); }
+.maison .v2-shimmer {
+  background: linear-gradient(90deg, var(--m-tile) 0%, var(--m-paper) 40%, var(--m-tile) 80%);
+  background-size: 800px 100%;
+}
+.maison .v3-lift-shadow { filter: none; }
+.maison :focus-visible { outline: 2px solid var(--m-ink); outline-offset: 2px; }
