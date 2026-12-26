@@ -132,7 +132,7 @@ export const Step4Services: React.FC<{ onNext: () => void; onBack: () => void }>
                   onClick={() => handleCatToggle(cat.id)}
                   className={`h-12 px-4 flex items-center gap-2.5 ${PILL_BASE} ${active ? PILL_ON : PILL_OFF}`}
                 >
-                  <span className={active ? 'text-primary' : 'text-primary-deep'}>{cat.icon}</span>
+                  <span className={active ? 'text-white' : 'text-primary-deep'}>{cat.icon}</span>
                   <span className="truncate">{cat.name}</span>
                 </button>
               );
@@ -205,7 +205,7 @@ export const Step4Services: React.FC<{ onNext: () => void; onBack: () => void }>
           onClick={() => updateData({ availability: { ...availability, useGeofence: !availability.useGeofence } })}
           className={`w-full h-14 px-5 flex items-center gap-3 ${PILL_BASE} mb-3 ${availability.useGeofence ? PILL_ON : PILL_OFF}`}
         >
-          <MapPin size={16} className={availability.useGeofence ? 'text-primary' : 'text-primary-deep'} />
+          <MapPin size={16} className={availability.useGeofence ? 'text-white' : 'text-primary-deep'} />
           <span>Operar en radio libre (10 km)</span>
           {availability.useGeofence && <Check size={16} className="ml-auto" />}
         </button>

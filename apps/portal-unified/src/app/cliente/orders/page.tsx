@@ -6,6 +6,7 @@ import {
   ArrowLeft, ClipboardList, Calendar, ChevronRight, MessageCircle,
 } from 'lucide-react';
 import Link from 'next/link';
+import { marcaDe } from '@/lib/marca';
 import { usePlatformStore } from '@/store/usePlatformStore';
 import { ClientNav } from '@/components/client/ClientNav';
 import { SegmentBar } from '@/components/client/ui';
@@ -79,6 +80,7 @@ function OrdersDashboard() {
             confirmed_at,
             provider_id,
             providers (
+              *,
               users (
                 full_name,
                 avatar_url
@@ -95,8 +97,8 @@ function OrdersDashboard() {
             id: o.display_id,
             dbId: o.id,
             serviceName: o.service_requested,
-            providerName: o.providers?.users?.full_name || 'Profesional',
-            providerAvatar: o.providers?.users?.avatar_url,
+            providerName: marcaDe(o.providers).name,
+            providerAvatar: marcaDe(o.providers).logo ?? undefined,
             status: o.status.toUpperCase(),
             date: new Date(o.scheduled_date).toLocaleDateString(),
             time: new Date(o.scheduled_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),

@@ -14,6 +14,7 @@ import { PLAN, formatMxn } from '@/lib/pricing';
 import { LEGAL_LINKS } from '@/lib/legal';
 import { PriceBreakdown } from '@/components/payments/PriceBreakdown';
 import { StripePay } from '@/components/payments/StripePay';
+import { marcaDe } from '@/lib/marca';
 import { DatosVisita } from '@/components/client/DatosVisita';
 import { ContactoOrden } from '@/components/ContactoOrden';
 
@@ -180,6 +181,7 @@ function OrderDetailsPage() {
 
   const provider = order.providers;
   const providerUser = provider.users;
+  const marca = marcaDe(provider);
   const serviceName = order.service_requested;
   const total = formatMxn(Number(order.total_amount));
   const due = paymentDue(order);
@@ -439,15 +441,15 @@ function OrderDetailsPage() {
             <section className="bg-cream rounded-[2.25rem] p-7 md:p-8 v2-shadow-soft space-y-7 h-full">
               <div className="flex items-center gap-5">
                 <Avatar
-                  src={providerUser.avatar_url}
-                  name={providerUser.full_name}
+                  src={marca.logo ?? undefined}
+                  name={marca.name}
                   className="w-20 h-20 text-xl ring-4 ring-primary-light"
                 />
                 <div className="flex-1 min-w-0">
                   <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary-deep mb-1">Tu profesional</p>
                   <div className="flex items-center gap-2.5">
                     <h3 className="text-[19px] font-semibold tracking-tight text-ink truncate">
-                      {providerUser.full_name}
+                      {marca.name}
                     </h3>
                     {provider.is_top && (
                       <span className="w-6 h-6 shrink-0 bg-ink rounded-full flex items-center justify-center text-[10px] text-on-dark font-bold italic">
@@ -463,7 +465,7 @@ function OrderDetailsPage() {
                 </div>
               </div>
 
-              <ContactoOrden order={order} phone={providerUser.phone} nombre={providerUser.full_name} />
+              <ContactoOrden order={order} phone={providerUser.phone} nombre={marca.name} />
 
               {canCancel && (
                 <button

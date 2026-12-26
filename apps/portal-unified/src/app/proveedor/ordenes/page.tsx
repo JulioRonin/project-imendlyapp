@@ -351,7 +351,7 @@ export default function OrdersPage() {
                             ].map((step, idx) => (
                                 <div key={idx} className="relative z-10 flex flex-col items-center gap-2.5 w-20">
                                     <span className={`w-6 h-6 rounded-full flex items-center justify-center ring-4 ring-linen transition-colors ${
-                                        step.active ? (selectedOrder.status === 'cancelled' ? 'bg-faint text-white' : 'bg-primary text-ink') : 'bg-sand'
+                                        step.active ? (selectedOrder.status === 'cancelled' ? 'bg-faint text-white' : 'bg-primary text-on-primary') : 'bg-sand'
                                     }`}>
                                         {step.active ? <CheckCircle2 size={13} /> : <span className="w-1.5 h-1.5 rounded-full bg-faint" />}
                                     </span>

@@ -97,7 +97,7 @@ export function ProviderGuard({ children }: { children: ReactNode }) {
               <p className="mt-2 text-[14px] font-medium text-muted">
                 Entraste con una cuenta de cliente. Para ofrecer servicios necesitas una cuenta de profesional: cierra sesión y postúlate con otro correo.
               </p>
-              <Link href="/cliente" className="mt-6 w-full h-14 rounded-full bg-primary text-ink text-[13px] font-bold flex items-center justify-center v2-press">
+              <Link href="/cliente" className="mt-6 w-full h-14 rounded-full bg-primary text-on-primary text-[13px] font-bold flex items-center justify-center v2-press">
                 Volver a I mendly para clientes
               </Link>
             </>

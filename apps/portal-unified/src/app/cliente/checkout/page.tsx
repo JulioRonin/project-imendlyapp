@@ -10,6 +10,7 @@ import { apiPost } from '@/lib/api';
 import { PLAN, quote, isTier, formatMxn, type Quote } from '@/lib/pricing';
 import { LEGAL_LINKS } from '@/lib/legal';
 import { hora12 } from '@/lib/agenda';
+import { marcaDe } from '@/lib/marca';
 import { RequireSession } from '@/components/auth/RequireSession';
 import { PriceBreakdown } from '@/components/payments/PriceBreakdown';
 import { StripePay, type PayResult } from '@/components/payments/StripePay';
@@ -59,7 +60,7 @@ function CheckoutPage() {
       if (providerId) {
         const { data } = await supabase
           .from('providers')
-          .select('id, tier, categories, users(full_name, avatar_url), provider_services(name, price)')
+          .select('*, users(full_name, avatar_url), provider_services(name, price)')
           .eq('id', providerId)
           .single();
         if (data) setProvider(data);
@@ -128,7 +129,7 @@ function CheckoutPage() {
   }
 
   const q = payment?.quote ?? preview.q;
-  const name = provider.users?.full_name || 'Profesional';
+  const { name, logo } = marcaDe(provider);
 
   return (
     <main className="min-h-screen bg-linen pb-12">
@@ -151,7 +152,7 @@ function CheckoutPage() {
       <div className="max-w-md mx-auto px-6 mt-2 space-y-5">
         <section className="v2-rise v2-d1 bg-cream rounded-[2.25rem] v2-shadow-soft p-6">
           <div className="flex items-center gap-3.5 mb-5">
-            <Avatar src={provider.users?.avatar_url} name={name} size="md" />
+            <Avatar src={logo ?? undefined} name={name} size="md" />
             <div className="min-w-0">
               <h3 className="text-[15px] font-semibold tracking-tight text-ink truncate">{name}</h3>
               <p className="text-[12px] font-medium text-muted">

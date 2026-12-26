@@ -47,7 +47,7 @@ export function WizardFooter({
           onClick={onNext}
           disabled={!canNext || loading}
           className={`flex-1 h-14 rounded-full text-[13px] font-bold flex items-center justify-center gap-2 transition-colors ${
-            canNext && !loading ? 'bg-primary text-ink hover:bg-primary-dark v2-press shadow-lg shadow-primary/25' : 'bg-sand text-faint cursor-not-allowed'
+            canNext && !loading ? 'bg-primary text-on-primary hover:bg-primary-dark v2-press shadow-lg shadow-primary/25' : 'bg-sand text-faint cursor-not-allowed'
           }`}
         >
           {loading ? <Loader2 size={16} className="animate-spin" /> : <>{label} <ArrowRight size={16} /></>}

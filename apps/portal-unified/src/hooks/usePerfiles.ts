@@ -3,12 +3,14 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { atiendeOficio, type Oficio, type Servicio } from '@/lib/oficios';
+import { marcaDe } from '@/lib/marca';
 import { muestraDeOficio } from '@/lib/proveedoresMuestra';
 
 /** Un profesional en la ficha y en la solicitud: registrado o de muestra. */
 export interface Perfil {
   id: string;
   name: string;
+  lema: string;
   /** Línea bajo el nombre: reseñas si es real, especialidad si es de muestra. */
   nota: string;
   avatar: string | null;
@@ -18,6 +20,47 @@ export interface Perfil {
 }
 
 const norm = (t: string) => t.trim().toLowerCase();
+
+/** Convierte una fila de `providers` (con users y provider_services) en lo que ve el cliente. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function perfilDe(p: any, oficio: Oficio | undefined): Perfil {
+  const { name, logo } = marcaDe(p);
+  const rating = Number(p.rating) || 0;
+  const reviews = Number(p.reviews_count) || 0;
+  const catalogo = oficio?.services ?? [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const propios: Servicio[] = (p.provider_services ?? []).filter((x: any) => x.is_quote || Number(x.price) > 0).map((x: any) => ({
+    id: String(x.id),
+    name: String(x.name),
+    desc: x.description || catalogo.find(c => norm(c.name) === norm(String(x.name)))?.desc || '',
+    ...(x.is_quote ? {} : { desde: Number(x.price), unidad: `por ${String(x.unit || 'servicio').toLowerCase()}` }),
+  }));
+  return {
+    id: String(p.id),
+    name,
+    lema: p.tagline || '',
+    nota: reviews > 0 ? `${rating.toFixed(1)} · ${reviews} ${reviews === 1 ? 'reseña' : 'reseñas'}` : p.tagline || 'Nuevo en I mendly',
+    avatar: logo,
+    muestra: false,
+    // Sin servicios publicados se le puede pedir lo del oficio, siempre cotizado
+    servicios: propios.length ? propios : catalogo.map(({ id, name: n, desc }) => ({ id, name: n, desc })),
+  };
+}
+
+/**
+ * Servicios del oficio para quien aún no elige profesional. Con profesionales
+ * reales, el "desde" es el más bajo de los que lo ofrecen con precio; la
+ * tarifa de referencia queda solo donde nadie lo ha publicado todavía.
+ */
+export function serviciosDelOficio(oficio: Oficio, perfiles: Perfil[] | null): Servicio[] {
+  const reales = (perfiles ?? []).filter(p => !p.muestra);
+  return oficio.services.map(s => {
+    const suyos = reales.flatMap(p => p.servicios.filter(x => norm(x.name) === norm(s.name)));
+    if (suyos.length === 0) return s;
+    const barato = suyos.filter(x => x.desde !== undefined).sort((a, b) => a.desde! - b.desde!)[0];
+    return { ...s, desde: barato?.desde, unidad: barato?.unidad };
+  });
+}
 
 /** ¿Este profesional ofrece este servicio del catálogo? */
 export const ofrece = (p: Perfil, s: Servicio) =>
@@ -35,7 +78,7 @@ export function usePerfiles(oficio: Oficio): { perfiles: Perfil[] | null; vistaP
     (async () => {
       const { data, error } = await supabase
         .from('providers')
-        .select('id, category, categories, rating, reviews_count, users!inner ( full_name, avatar_url ), provider_services ( id, name, price, unit )')
+        .select('*, users!inner ( full_name, avatar_url ), provider_services ( * )')
         .eq('is_verified', true)
         .eq('account_status', 'active');
       if (!alive) return;
@@ -48,24 +91,7 @@ export function usePerfiles(oficio: Oficio): { perfiles: Perfil[] | null; vistaP
         .filter(p => atiendeOficio(oficio, p))
         .map(p => ({ p, rating: Number(p.rating) || 0, reviews: Number(p.reviews_count) || 0 }))
         .sort((a, b) => b.rating - a.rating || b.reviews - a.reviews)
-        .map(({ p, rating, reviews }) => {
-          const u = Array.isArray(p.users) ? p.users[0] : p.users;
-          const propios: Servicio[] = (p.provider_services ?? []).filter(x => Number(x.price) > 0).map(x => ({
-            id: String(x.id),
-            name: String(x.name),
-            desc: oficio.services.find(c => norm(c.name) === norm(String(x.name)))?.desc ?? '',
-            desde: Number(x.price),
-            unidad: `por ${String(x.unit || 'servicio').toLowerCase()}`,
-          }));
-          return {
-            id: p.id as string,
-            name: u?.full_name || 'Profesional I mendly',
-            nota: reviews > 0 ? `${rating.toFixed(1)} · ${reviews} ${reviews === 1 ? 'reseña' : 'reseñas'}` : 'Nuevo en I mendly',
-            avatar: u?.avatar_url || null,
-            muestra: false,
-            servicios: [...propios, ...oficio.services.filter(x => x.desde === undefined && !propios.some(o => norm(o.name) === norm(x.name)))],
-          };
-        }));
+        .map(({ p }) => perfilDe(p, oficio)));
     })();
     return () => { alive = false; };
   }, [oficio]);
@@ -73,7 +99,7 @@ export function usePerfiles(oficio: Oficio): { perfiles: Perfil[] | null; vistaP
   const vistaPrevia = reales !== null && reales.length === 0;
   const perfiles = vistaPrevia
     ? muestraDeOficio(oficio.slug).map(m => ({
-        id: m.id, name: m.name, nota: m.lema, avatar: null, muestra: true,
+        id: m.id, name: m.name, lema: m.lema, nota: m.lema, avatar: null, muestra: true,
         servicios: oficio.services.filter(s => m.servicios.includes(s.id)),
       }))
     : reales;

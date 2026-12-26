@@ -201,7 +201,7 @@ export default function TableroProveedorPage() {
               type="button"
               onClick={() => setOnlyMyCategory(v => !v)}
               className={`ml-auto mb-1.5 h-10 px-4 rounded-full text-[12.5px] font-semibold flex items-center gap-2 v2-press transition-colors duration-300 ${
-                onlyMyCategory ? 'bg-lavender text-ink' : 'bg-cream text-muted v2-shadow-soft'
+                onlyMyCategory ? 'bg-ink text-white' : 'bg-cream text-muted v2-shadow-soft'
               }`}
             >
               <Filter size={13} /> {onlyMyCategory ? 'Mi especialidad' : 'Todas'}
@@ -225,7 +225,7 @@ export default function TableroProveedorPage() {
                 </span>
                 <h3 className="text-[19px] font-semibold tracking-tight text-ink">Sin proyectos abiertos</h3>
                 <p className="mt-1.5 text-[13.5px] font-medium text-muted max-w-xs">
-                  No hay proyectos abiertos {onlyMyCategory ? 'en tu especialidad' : ''} por ahora. Te avisaremos cuando un cliente publique uno.
+                  No hay proyectos abiertos {onlyMyCategory ? 'en tu especialidad' : ''} por ahora. Vuelve a revisar más tarde.
                 </p>
                 {onlyMyCategory && (
                   <button type="button" onClick={() => setOnlyMyCategory(false)} className="mt-6 h-12 px-6 rounded-full bg-ink text-white text-[13px] font-bold v2-press">
@@ -391,7 +391,7 @@ export default function TableroProveedorPage() {
                       type="button"
                       onClick={() => submitOffer(p)}
                       disabled={sending}
-                      className="w-full h-14 rounded-full bg-primary hover:bg-primary-dark text-ink text-[13px] font-bold flex items-center justify-center gap-2 v2-press transition-colors disabled:opacity-70"
+                      className="w-full h-14 rounded-full bg-primary hover:bg-primary-dark text-on-primary text-[13px] font-bold flex items-center justify-center gap-2 v2-press transition-colors disabled:opacity-70"
                     >
                       {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={15} />}
                       Enviar oferta

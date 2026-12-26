@@ -9,7 +9,7 @@ import { formatMxn } from '@/lib/pricing';
 import { getOficio, type Servicio } from '@/lib/oficios';
 import { HORARIO_BASE, diasDisponibles, fechaISO, hora12, horasDelDia, urgencia, type Horario } from '@/lib/agenda';
 import { PROJECT_ZONES, findContactInfo, genDisplayId } from '@/lib/tablero';
-import { usePerfiles, type Perfil } from '@/hooks/usePerfiles';
+import { serviciosDelOficio, usePerfiles, type Perfil } from '@/hooks/usePerfiles';
 import { AuthSheet } from '@/components/auth/AuthSheet';
 import { LogoPerfil } from '@/components/client/LogoPerfil';
 import { BTN_INK, BTN_LINE } from '@/components/client/maison';
@@ -64,7 +64,7 @@ export function Solicitud({ slug }: { slug: string }) {
   const [error, setError] = useState<string | null>(null);
 
   const pro: Perfil | null = perfiles?.find(p => p.id === proId) ?? null;
-  const catalogo = pro ? pro.servicios : oficio.services;
+  const catalogo = pro ? pro.servicios : serviciosDelOficio(oficio, perfiles);
   const servicios = catalogo.filter(s => elegidos.includes(s.id));
 
   /** Se reserva y se paga directo solo con un profesional registrado y servicios con precio; lo que se cotiza va al tablero. */

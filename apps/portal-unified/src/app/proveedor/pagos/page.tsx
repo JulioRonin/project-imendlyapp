@@ -87,21 +87,20 @@ function PagosPage() {
         )}
 
         {/* Cuenta de cobro */}
-        <section className="mt-8 relative overflow-hidden bg-ink rounded-[2.25rem] p-7 md:p-9 text-white">
-          <div className="absolute -top-20 -right-16 w-72 h-72 rounded-full bg-primary/20 blur-3xl pointer-events-none" />
+        <section className="mt-8 bg-cream border border-ink rounded-[2.25rem] p-7 md:p-9 text-ink">
           <div className="relative">
-            <p className={`${EYEBROW} text-primary`}>Cuenta de cobro</p>
+            <p className={`${EYEBROW} text-muted`}>Cuenta de cobro</p>
             {loading ? (
-              <Loader2 className="mt-4 animate-spin text-white/60" />
+              <Loader2 className="mt-4 animate-spin text-muted" />
             ) : ready ? (
               <>
-                <h2 className="mt-2 text-[24px] font-semibold tracking-tight flex items-center gap-2"><CircleCheck size={22} className="text-mint" /> Pagos activos</h2>
-                <p className="mt-2 text-[14px] font-medium text-white/65 max-w-lg">
+                <h2 className="mt-2 text-[24px] font-semibold tracking-tight flex items-center gap-2"><CircleCheck size={22} className="text-mint-deep" /> Pagos activos</h2>
+                <p className="mt-2 text-[14px] font-medium text-muted max-w-lg">
                   Eres el comercio registrado de tus cobros y I mendly cobra en tu nombre. Tu dinero llega a tu cuenta bancaria a
                   través de Stripe. Ahí puedes cambiar tu CLABE y ver cada depósito.
                 </p>
                 {connect?.dashboardUrl && (
-                  <a href={connect.dashboardUrl} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex h-12 px-6 rounded-full bg-white/10 hover:bg-white/15 text-[13px] font-bold items-center gap-2 v2-press">
+                  <a href={connect.dashboardUrl} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex h-12 px-6 rounded-full border border-ink hover:bg-sand text-[13px] font-bold items-center gap-2 v2-press">
                     Abrir mi panel de Stripe <ArrowUpRight size={15} />
                   </a>
                 )}
@@ -111,13 +110,13 @@ function PagosPage() {
                 <h2 className="mt-2 text-[24px] font-semibold tracking-tight">
                   {needsMoreInfo ? 'Falta un paso para poder cobrar con tarjeta' : connect?.detailsSubmitted ? 'Stripe está revisando tus datos' : 'Configura tus cobros'}
                 </h2>
-                <p className="mt-2 text-[14px] font-medium text-white/65 max-w-lg">
+                <p className="mt-2 text-[14px] font-medium text-muted max-w-lg">
                   Stripe, el procesador de pagos, te pedirá tu identificación, RFC y la CLABE donde quieres recibir tu dinero. Quedas
                   registrado como el comercio de tus cobros. I mendly no ve ni guarda tus datos bancarios. Sin este paso no puedes
                   enviar ofertas ni recibir reservas.
                 </p>
                 {!mandateOnFile && (
-                  <div className="mt-5 max-w-lg rounded-[1.25rem] bg-white p-1">
+                  <div className="mt-5 max-w-lg rounded-[1.25rem]">
                     <LegalConsent id="pagos-mandato" checked={mandate} onChange={setMandate}>
                       Autorizo a I mendly a <strong className="text-ink font-semibold">cobrar en mi nombre y por mi cuenta</strong> el
                       precio de los servicios que preste a clientes de la plataforma, a través de Stripe, y a retener y liberar esos
@@ -130,13 +129,13 @@ function PagosPage() {
                 <button
                   onClick={startOnboarding}
                   disabled={busy || (!mandateOnFile && !mandate)}
-                  className="mt-6 h-14 px-7 rounded-full bg-primary text-ink text-[13px] font-bold inline-flex items-center gap-2 v2-press disabled:opacity-60"
+                  className="mt-6 h-14 px-7 rounded-full bg-primary text-on-primary text-[13px] font-bold inline-flex items-center gap-2 v2-press disabled:opacity-60"
                 >
                   {busy ? <Loader2 size={16} className="animate-spin" /> : <>{connect?.connected ? 'Continuar mi registro' : 'Configurar con Stripe'} <ArrowUpRight size={16} /></>}
                 </button>
               </>
             )}
-            {error && <p className="mt-4 text-[13px] font-semibold text-rose">{error}</p>}
+            {error && <p className="mt-4 text-[13px] font-semibold text-error">{error}</p>}
           </div>
         </section>
 

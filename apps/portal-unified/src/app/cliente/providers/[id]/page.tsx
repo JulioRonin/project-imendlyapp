@@ -1,755 +1,230 @@
 "use client";
 
-import { useRouter } from 'next/navigation';
-import {
-  ArrowLeft,
-  Star,
-  MapPin,
-  Clock,
-  ShieldCheck,
-  MessageSquare,
-  Calendar as CalendarIcon,
-  ChevronRight,
-  CheckCircle2,
-  Pencil,
-  UserX,
-  ArrowUpRight,
-} from 'lucide-react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import React, { useState, useEffect, useMemo } from 'react';
-import { supabase } from '../../../../lib/supabase';
-import { RatingPill, Reveal } from '@/components/client/ui';
-import { AuthSheet } from '@/components/auth/AuthSheet';
-import { fechaISO } from '@/lib/agenda';
+import { useParams } from 'next/navigation';
+import { ArrowLeft, Star } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { PLAN, formatMxn } from '@/lib/pricing';
+import { oficioDeCategoria } from '@/lib/oficios';
+import { hora12, type Horario } from '@/lib/agenda';
+import { perfilDe, type Perfil } from '@/hooks/usePerfiles';
+import { LogoPerfil } from '@/components/client/LogoPerfil';
+import { ClientNav } from '@/components/client/ClientNav';
+import { MaisonHeader, MaisonFooter, BTN_INK, BTN_LINE } from '@/components/client/maison';
 
-export default function ProviderProfile({ params }: { params: any }) {
-  const router = useRouter();
-  const resolvedParams: any = (React as any).use ? (React as any).use(params) : params;
-  const id = resolvedParams?.id as string;
-  const [provider, setProvider] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(true);
+interface Datos {
+  perfil: Perfil;
+  activo: boolean;
+  categoria: string;
+  acerca: string;
+  experiencia: number;
+  zonas: string[];
+  rating: number;
+  reviews: { id: string; rating: number; comment: string | null; created_at: string }[];
+  fotos: { id: string; image_url: string; title: string | null }[];
+  horario: Horario[];
+}
+
+const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+/** Perfil público de un profesional: su marca, sus servicios, sus trabajos y lo que opinan de él. */
+export default function PerfilPublico() {
+  const { id } = useParams<{ id: string }>();
+  const [d, setD] = useState<Datos | null>(null);
+  const [estado, setEstado] = useState<'cargando' | 'listo' | 'no-existe' | 'error'>('cargando');
+  const [foto, setFoto] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchProviderData = async () => {
-      setIsLoading(true);
-      console.log('Fetching provider with ID:', id);
-      try {
-        // 1. Core provider + user data
-        const { data: providerData, error: pError } = await supabase
-          .from('providers')
-          .select('*, users ( full_name, avatar_url )')
-          .eq('id', id)
-          .maybeSingle();
-
-        if (pError) {
-          console.error('Supabase error fetching provider:', pError);
-          throw pError;
-        }
-
-        if (!providerData) {
-          console.error('No provider data found in DB for ID:', id);
-          setIsLoading(false);
-          return;
-        }
-
-        // 2. Fetch services
-        const { data: servicesData, error: sError } = await supabase
-          .from('provider_services')
-          .select('*')
-          .eq('provider_id', id);
-
-        if (sError) console.warn('Services fetch error:', sError);
-
-        // 3. Fetch portfolio
-        const { data: portfolioData, error: pfError } = await supabase
-          .from('provider_portfolio')
-          .select('*')
-          .eq('provider_id', id);
-
-        if (pfError) console.warn('Portfolio fetch error (ignore if table missing):', pfError);
-
-        // 4. Fetch reviews
-        const { data: reviewsData, error: rError } = await supabase
-          .from('reviews')
-          .select('*')
-          .eq('provider_id', id);
-
-        if (rError) console.warn('Reviews fetch error:', rError);
-
-        // 5. Fetch availability
-        const { data: availData, error: aError } = await supabase
-          .from('provider_availability')
-          .select('*')
-          .eq('provider_id', id)
-          .eq('is_active', true);
-
-        if (aError) console.warn('Availability fetch error:', aError);
-
-        // 5. Fetch existing orders (to block slots)
-        const { data: ordersData, error: oError } = await supabase
-          .from('orders')
-          .select('scheduled_date')
-          .eq('provider_id', id)
-          .not('status', 'in', '(cancelled)');
-
-        if (oError) console.warn('Orders fetch error:', oError);
-
-        const user = Array.isArray(providerData.users) ? providerData.users[0] : providerData.users;
-
-        const formatted = {
-          ...providerData,
-          name: user?.full_name || 'Profesional i-Mendly',
-          image: user?.avatar_url || '',
-          isTop: (providerData as any).is_top || false,
-          categories: providerData.categories || (providerData.category ? [providerData.category] : []),
-          services: [
-            ...(servicesData || []).map((s: any) => ({
-              id: s.id,
-              name: s.name,
-              price: s.price,
-              isRange: s.is_range,
-              maxPrice: s.max_price,
-              unit: s.unit,
-              category: s.category
-            })),
-            { id: 'custom', name: 'Personalizado o Explica tu necesidad', price: 0, isCustom: true }
-          ],
-          portfolio: (portfolioData || []).map((p: any) => ({
-             id: p.id,
-             title: p.title || '',
-             image: p.image_url,
-             description: p.description || ''
-          })),
-          reviews: (reviewsData || []).map((r: any) => ({
-            id: r.id,
-            user: r.user_name || 'Cliente i-Mendly',
-            rating: r.rating,
-            comment: r.comment,
-            date: r.created_at ? new Date(r.created_at).toLocaleDateString() : 'Reciente',
-            photo: r.photo_url
-          })),
-          availability: availData || [],
-          busySlots: (ordersData || []).map(o => new Date(o.scheduled_date)),
-          verified: providerData.is_verified
-        };
-
-        setProvider(formatted);
-      } catch (err) {
-        console.error('Error fetching provider:', err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    if (id) fetchProviderData();
+    let alive = true;
+    (async () => {
+      const [p, f, r, h] = await Promise.all([
+        supabase.from('providers').select('*, users ( full_name, avatar_url ), provider_services ( * )').eq('id', id).maybeSingle(),
+        supabase.from('provider_portfolio').select('id, image_url, title').eq('provider_id', id).order('created_at', { ascending: false }),
+        supabase.from('reviews').select('id, rating, comment, created_at').eq('provider_id', id).order('created_at', { ascending: false }).limit(20),
+        supabase.from('provider_availability').select('day_of_week, start_time, end_time').eq('provider_id', id).eq('is_active', true),
+      ]);
+      if (!alive) return;
+      if (p.error) { console.error(p.error); setEstado('error'); return; }
+      if (!p.data) { setEstado('no-existe'); return; }
+      const categoria = p.data.categories?.[0] || p.data.category || '';
+      setD({
+        perfil: perfilDe(p.data, oficioDeCategoria(categoria)),
+        activo: p.data.account_status === 'active' && !!p.data.is_verified,
+        categoria,
+        acerca: p.data.about ?? '',
+        experiencia: Number(p.data.experience_years) || 0,
+        zonas: p.data.zones ?? [],
+        rating: Number(p.data.rating) || 0,
+        reviews: r.data ?? [],
+        fotos: f.data ?? [],
+        horario: (h.data ?? []) as Horario[],
+      });
+      setEstado('listo');
+    })();
+    return () => { alive = false; };
   }, [id]);
 
-  const [selectedServices, setSelectedServices] = useState<string[]>([]);
-  const [customRequestText, setCustomRequestText] = useState('');
-  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
-  const [currentMonth, setCurrentMonth] = useState(() => { const h = new Date(); return new Date(h.getFullYear(), h.getMonth(), 1); });
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
-  const [selectedTime, setSelectedTime] = useState<string | null>(null);
+  useEffect(() => {
+    if (!foto) return;
+    const cerrar = (e: KeyboardEvent) => { if (e.key === 'Escape') setFoto(null); };
+    window.addEventListener('keydown', cerrar);
+    return () => window.removeEventListener('keydown', cerrar);
+  }, [foto]);
 
-  // Slot Generation Logic
-  const availableSlots = useMemo(() => {
-    if (!selectedDate || !provider?.availability) return [];
+  const oficio = d ? oficioDeCategoria(d.categoria) : undefined;
+  const solicitar = (s?: string) => oficio
+    ? `/cliente/oficios/${oficio.slug}/solicitar?pro=${id}${s ? `&s=${s}` : ''}`
+    : '/cliente/proyectos/nuevo';
 
-    const dayOfWeek = selectedDate.getDay();
-    const dayConfig = provider.availability.find((a: any) => a.day_of_week === dayOfWeek);
-
-    if (!dayConfig || !dayConfig.is_active) return [];
-
-    const slots = [];
-    const startTimeStr = dayConfig.start_time || '09:00:00';
-    const endTimeStr = dayConfig.end_time || '18:00:00';
-
-    const [startH, startM] = startTimeStr.split(':').map(Number);
-    const [endH, endM] = endTimeStr.split(':').map(Number);
-
-    let current = new Date(selectedDate);
-    current.setHours(startH, startM, 0, 0);
-
-    const end = new Date(selectedDate);
-    end.setHours(endH, endM, 0, 0);
-
-    // Safety break
-    let iterations = 0;
-    while (current < end && iterations < 24) {
-      iterations++;
-      const timeStr = current.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
-
-      // Check if slot is busy (any overlap in the next hour)
-      const slotStart = current.getTime();
-      const slotEnd = slotStart + 3600000; // 1 hour later
-
-      const isBusy = provider.busySlots.some((busy: Date) => {
-        const busyTime = busy.getTime();
-        return busyTime >= slotStart && busyTime < slotEnd;
-      });
-
-      if (!isBusy) {
-        slots.push(timeStr);
-      }
-
-      current.setMinutes(current.getMinutes() + 60);
-    }
-
-    return slots;
-  }, [selectedDate, provider]);
-
-  const totalPrice = useMemo(() => {
-    if (!provider) return 0;
-    const selected = (provider.services || []).filter((s: any) => selectedServices.includes(s.name));
-    let total = selected.reduce((acc: number, s: any) => acc + s.price, 0);
-    // Custom is base price or quote
-    if (selectedServices.includes('Personalizado o Explica tu necesidad')) {
-      total += 450; // base deposit for custom
-    }
-    return total;
-  }, [provider, selectedServices]);
-
-  const toggleService = (name: string) => {
-    setSelectedServices(prev =>
-      prev.includes(name) ? prev.filter(s => s !== name) : [...prev, name]
-    );
-  };
-
-  const isFormValid = selectedServices.length > 0 && selectedDate !== null && selectedTime !== null &&
-    (selectedServices.includes('Personalizado o Explica tu necesidad') ? customRequestText.trim().length > 0 : true);
-
-  const [authOpen, setAuthOpen] = useState(false);
-
-  // Explorar es libre; solicitar exige cuenta (se pide aquí, en el momento).
-  const handleBooking = async () => {
-    if (!isFormValid) return;
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { setAuthOpen(true); return; }
-    goToCheckout();
-  };
-
-  const goToCheckout = () => {
-    const q = new URLSearchParams({ providerId: id, date: selectedDate ? fechaISO(selectedDate) : '', time: selectedTime ?? '' });
-    selectedServices.forEach(s => q.append('s', s));
-    if (customRequestText.trim()) q.set('nota', customRequestText.trim());
-    router.push(`/cliente/checkout?${q}`);
-  };
-
-  if (isLoading) {
+  if (estado !== 'listo' || !d) {
     return (
-      <main className="min-h-screen bg-linen">
-        <div className="h-[72vh] min-h-[480px] v2-shimmer" />
-        <div className="relative z-10 -mt-10 bg-linen rounded-t-[2.75rem] px-6 md:px-10 pt-9 pb-16 space-y-4 max-w-3xl mx-auto">
-          <div className="h-6 w-1/2 rounded-full v2-shimmer" />
-          <div className="h-4 w-1/3 rounded-full v2-shimmer" />
-          <div className="grid grid-cols-3 gap-3 pt-4">
-            <div className="h-20 rounded-[1.25rem] v2-shimmer" />
-            <div className="h-20 rounded-[1.25rem] v2-shimmer" />
-            <div className="h-20 rounded-[1.25rem] v2-shimmer" />
+      <main className="m-scope min-h-screen bg-m-ground text-m-ink">
+        <MaisonHeader />
+        {estado === 'cargando' ? (
+          <div className="mx-auto max-w-[880px] px-5 pt-10 flex gap-5" aria-label="Cargando perfil">
+            <span className="w-28 h-28 bg-m-tile animate-pulse" /><span className="flex-1 flex flex-col gap-3"><span className="h-8 w-2/3 bg-m-tile animate-pulse" /><span className="h-4 w-1/3 bg-m-tile animate-pulse" /></span>
           </div>
-          <div className="h-20 rounded-[1.75rem] v2-shimmer" />
-          <div className="h-20 rounded-[1.75rem] v2-shimmer" />
-        </div>
-      </main>
-    );
-  }
-
-  if (!provider) {
-    return (
-      <main className="min-h-screen bg-linen flex items-center justify-center px-6">
-        <div className="v2-rise text-center">
-          <div className="w-24 h-24 rounded-[1.75rem] bg-primary-light text-primary-deep flex items-center justify-center mx-auto mb-7">
-            <UserX size={38} strokeWidth={1.8} />
-          </div>
-          <h1 className="text-[21px] font-semibold tracking-tight text-ink mb-2">
-            Proveedor no encontrado
-          </h1>
-          <p className="text-[14px] font-medium text-muted max-w-xs mx-auto">
-            Puede que este perfil ya no esté disponible.
-          </p>
-          <Link
-            href="/cliente/search"
-            className="inline-flex items-center justify-center h-14 px-8 mt-8 rounded-full bg-ink text-on-dark text-[13px] font-bold v2-press"
-          >
-            Volver a la búsqueda
-          </Link>
-        </div>
-      </main>
-    );
-  }
-
-  const initials = provider.name.split(' ').map((w: string) => w[0]).slice(0, 2).join('');
-
-  return (
-    <main className="min-h-screen bg-linen pb-40 overflow-x-hidden">
-      {/* ── Hero fotográfico a pantalla ── */}
-      <header className="v3-blur-in group relative h-[72vh] min-h-[480px] overflow-hidden bg-ink">
-        {provider.image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={provider.image}
-            alt={provider.name}
-            className="absolute inset-0 w-full h-full object-cover v3-photo"
-          />
         ) : (
-          <div className="absolute inset-0 v3-night-grad flex items-center justify-center">
-            <span className="text-on-dark/85 text-8xl font-semibold tracking-tight">{initials}</span>
+          <div className="mx-auto max-w-[880px] px-5 pt-16 flex flex-col gap-4 items-start">
+            <h1 className="text-[32px] leading-tight font-bold tracking-[-0.03em]">{estado === 'error' ? 'No pudimos cargar este perfil' : 'Este perfil ya no está disponible'}</h1>
+            {estado === 'error'
+              ? <button type="button" onClick={() => window.location.reload()} className={`${BTN_INK} h-[52px] px-8 cursor-pointer`}>Reintentar</button>
+              : <Link href="/cliente#oficios" className={`${BTN_INK} h-[52px] px-8`}>Ver los oficios</Link>}
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/15 to-transparent" />
+      </main>
+    );
+  }
 
-        <div className="relative max-w-3xl mx-auto px-6 pt-6 flex items-center justify-between z-10">
-          {/* Flecha atrás en círculo de vidrio */}
-          <button
-            onClick={() => window.history.back()}
-            aria-label="Regresar"
-            className="w-11 h-11 rounded-full glass flex items-center justify-center text-ink v2-press"
-          >
-            <ArrowLeft size={19} />
-          </button>
+  const { perfil: p } = d;
+  const datos = [
+    ['Calificación', d.reviews.length ? `${d.rating.toFixed(1)} de 5` : 'Nuevo en I mendly'],
+    ['Experiencia', d.experiencia ? `${d.experiencia} ${d.experiencia === 1 ? 'año' : 'años'}` : '–'],
+    ['Zonas', d.zonas.length ? `${d.zonas.slice(0, 3).join(', ')}${d.zonas.length > 3 ? ` y ${d.zonas.length - 3} más` : ''}` : 'Ciudad Juárez'],
+  ].filter(([, v]) => v !== '–');
+  const horario = [1, 2, 3, 4, 5, 6, 0].map(n => d.horario.find(h => h.day_of_week === n)).filter(Boolean) as Horario[];
 
-          {/* Rating + Certificado */}
-          <div className="flex items-center gap-2">
-            {provider.verified && (
-              <span className="v3-pop inline-flex items-center gap-1.5 glass text-ink rounded-full pl-2.5 pr-3.5 h-9 text-[12px] font-semibold" style={{ animationDelay: '500ms' }}>
-                <ShieldCheck size={14} className="text-mint-deep" /> Certificado
-              </span>
-            )}
-            <RatingPill value={Number(provider.rating) || 0} />
+  return (
+    <main className="m-scope min-h-screen bg-m-ground text-m-ink pb-44 lg:pb-24 overflow-x-clip">
+      <MaisonHeader />
+
+      <div className="mx-auto max-w-[880px] px-5 md:px-10 pb-14">
+        <Link href={oficio ? `/cliente/oficios/${oficio.slug}` : '/cliente'} className="inline-flex items-center gap-2 py-5 text-[13.5px] font-semibold hover:text-m-ash">
+          <ArrowLeft size={16} strokeWidth={1.8} /> {oficio ? oficio.name : 'Inicio'}
+        </Link>
+
+        <header className="m-fade flex flex-col sm:flex-row sm:items-center gap-6 pb-9">
+          <LogoPerfil p={p} className="w-32 h-32 sm:w-40 sm:h-40 shrink-0 text-[34px]" />
+          <div className="flex flex-col gap-2.5">
+            <h1 className="text-[38px] sm:text-[50px] leading-[1] font-bold tracking-[-0.03em]">{p.name}</h1>
+            <p className="text-[15.5px] leading-normal font-medium text-m-ash">{p.lema || oficio?.name || d.categoria}</p>
+            {d.activo && <p className="text-[13.5px] font-bold">Admitido por I mendly: identidad y antecedentes revisados</p>}
           </div>
-        </div>
+        </header>
 
-        {/* Nombre sobre la foto */}
-        <div className="absolute inset-x-0 bottom-0 pb-20">
-          <div className="max-w-3xl mx-auto px-6 md:px-10">
-            <p className="v3-blur-in text-[10px] font-bold uppercase tracking-[0.18em] text-primary-on-dark mb-2" style={{ animationDelay: '200ms' }}>
-              {(provider.categories || []).slice(0, 2).join(' · ') || 'Profesional'}
-            </p>
-            <h1 className="v3-blur-in text-on-dark text-[36px] md:text-[52px] font-semibold tracking-tight leading-[1.02]" style={{ animationDelay: '300ms' }}>
-              {provider.name}
-            </h1>
-          </div>
-        </div>
-      </header>
-
-      {/* ── Hoja empalmada ── */}
-      <div className="relative z-10 -mt-10 bg-linen rounded-t-[2.75rem]">
-        <div className="max-w-3xl mx-auto px-6 md:px-10 pt-8 pb-10">
-          {/* Stats */}
-          <div className="v2-rise v2-d1 grid grid-cols-3 gap-3">
-            <div className="rounded-[1.25rem] bg-cream v2-shadow-soft py-4 flex flex-col items-center gap-1">
-              <span className="flex items-center gap-1 text-[17px] font-bold text-ink tabular-nums">
-                <Star size={14} className="text-amber-400 fill-amber-400" />
-                {Number(provider.rating || 0).toFixed(1)}
-              </span>
-              <span className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-faint">Rating</span>
+        <dl className="border-y border-m-ink grid sm:grid-cols-3">
+          {datos.map(([k, v], n) => (
+            <div key={k} className={`py-4 flex sm:flex-col items-baseline justify-between sm:justify-start gap-1.5 ${n ? 'border-t sm:border-t-0 sm:border-l border-m-rule sm:pl-5' : ''}`}>
+              <dt className="text-[13.5px] font-medium text-m-ash">{k}</dt>
+              <dd className="text-[15.5px] leading-snug font-bold text-right sm:text-left">{v}</dd>
             </div>
-            <div className="rounded-[1.25rem] bg-cream v2-shadow-soft py-4 flex flex-col items-center gap-1">
-              <span className="text-[17px] font-bold text-ink tabular-nums">
-                {provider.reviews?.length || 0}
-              </span>
-              <span className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-faint">Reseñas</span>
-            </div>
-            <div className="rounded-[1.25rem] bg-cream v2-shadow-soft py-4 flex flex-col items-center gap-1">
-              <span className="text-[17px] font-bold text-ink tabular-nums">
-                {provider.experience || 0}
-              </span>
-              <span className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-faint">Años exp.</span>
-            </div>
-          </div>
+          ))}
+        </dl>
 
-          {/* Cobertura */}
-          <div className="v2-rise v2-d2 flex flex-wrap items-center gap-x-5 gap-y-2 mt-5 text-[13px] font-medium text-muted">
-            <span className="flex items-center gap-1.5 min-w-0">
-              <MapPin size={14} className="shrink-0 text-primary-deep" />
-              <span className="truncate">
-                {provider.zones?.length > 0 ? provider.zones.join(', ') : 'Cobertura amplia'}
-              </span>
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Clock size={14} className="text-primary-deep" />
-              Radio {provider.coverage_radius_km || 10} km
-            </span>
-          </div>
+        {d.acerca && <p className="pt-8 text-[16px] leading-[1.6] font-medium whitespace-pre-line max-w-[620px]">{d.acerca}</p>}
 
-          {/* Acerca */}
-          {provider.about && (
-            <section className="v2-rise v2-d3 mt-9">
-              <h2 className="text-[22px] font-semibold tracking-tight text-ink mb-3">
-                Acerca del profesional
-              </h2>
-              <p className="text-[14.5px] font-medium text-muted leading-relaxed">
-                {provider.about}
-              </p>
-            </section>
-          )}
-
-          {/* ── Servicios ── */}
-          <section className="v2-rise v2-d4 mt-10">
-            <div className="flex items-end justify-between mb-5">
-              <h2 className="text-[22px] font-semibold tracking-tight text-ink">Servicios</h2>
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-faint">
-                Elige varios
-              </p>
-            </div>
-
-            <div className="space-y-8">
-              {(provider.categories && provider.categories.length > 0 ? provider.categories : ['Servicios General']).map((cat: string) => {
-                const catServices = provider.services.filter((s: any) =>
-                  !s.isCustom && (s.category === cat || (!s.category && cat === provider.categories?.[0]) || (cat === 'Servicios General'))
-                );
-
-                if (catServices.length === 0) return null;
-
-                return (
-                  <div key={cat} className="space-y-3">
-                    <h3 className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-faint">
-                      {cat}
-                    </h3>
-                    <div className="space-y-3">
-                      {catServices.map((s: any, i: number) => {
-                        const isSelected = selectedServices.includes(s.name);
-                        return (
-                          <button
-                            key={i}
-                            onClick={() => toggleService(s.name)}
-                            className={`w-full p-5 rounded-[1.75rem] text-left transition-colors duration-300 v2-press ${
-                              isSelected ? 'bg-primary-light' : 'bg-cream v2-shadow-soft'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between gap-4">
-                              <div className="flex items-center gap-3.5 min-w-0">
-                                <span className={`w-10 h-10 shrink-0 rounded-[0.85rem] flex items-center justify-center transition-colors ${
-                                  isSelected ? 'bg-ink text-on-dark' : 'bg-sand text-faint'
-                                }`}>
-                                  <CheckCircle2 size={19} />
-                                </span>
-                                <div className="min-w-0">
-                                  <p className="text-[14.5px] font-semibold text-ink leading-snug">
-                                    {s.name}
-                                  </p>
-                                  <p className="text-[12px] font-medium text-faint">
-                                    Por {s.unit || 'servicio'}
-                                  </p>
-                                </div>
-                              </div>
-                              <p className="shrink-0 text-[17px] font-bold text-primary-deep tabular-nums text-right">
-                                ${s.price}
-                                {s.isRange && (
-                                  <span className="block text-[11.5px] font-semibold text-faint">
-                                    a ${s.maxPrice}
-                                  </span>
-                                )}
-                              </p>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-
-              {/* Opción personalizada, siempre al final */}
-              <button
-                onClick={() => toggleService('Personalizado o Explica tu necesidad')}
-                className={`w-full p-5 rounded-[1.75rem] text-left transition-colors duration-300 v2-press ${
-                  selectedServices.includes('Personalizado o Explica tu necesidad')
-                    ? 'bg-primary-light'
-                    : 'bg-cream v2-shadow-soft'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <span className={`w-10 h-10 shrink-0 rounded-[0.85rem] flex items-center justify-center transition-colors ${
-                      selectedServices.includes('Personalizado o Explica tu necesidad')
-                        ? 'bg-ink text-on-dark'
-                        : 'bg-sand text-faint'
-                    }`}>
-                      <Pencil size={17} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-[14.5px] font-semibold text-ink leading-snug">
-                        Personalizado o Explica tu necesidad
-                      </p>
-                      <p className="text-[12px] font-medium text-faint">
-                        Explícanos a detalle
-                      </p>
-                    </div>
-                  </div>
-                  <span className="shrink-0 text-[14px] font-bold text-primary-deep">Cotizar</span>
-                </div>
-              </button>
-            </div>
-
-            {selectedServices.includes('Personalizado o Explica tu necesidad') && (
-              <div className="v2-scale mt-4">
-                <textarea
-                  value={customRequestText}
-                  onChange={(e) => setCustomRequestText(e.target.value)}
-                  placeholder="Describe exactamente qué necesitas. ¿Medidas, materiales, detalles específicos?"
-                  className="w-full bg-sand rounded-[1.25rem] p-5 text-[14.5px] font-semibold text-ink placeholder:text-faint placeholder:font-medium outline-none focus:ring-2 focus:ring-primary/30 transition-shadow h-36 resize-none"
-                />
-                <p className="text-[12px] font-medium text-muted mt-2 px-2">
-                  Este monto requerirá cotización final por parte del proveedor tras su revisión.
-                </p>
-              </div>
-            )}
-          </section>
-
-          {/* ── Agenda ── */}
-          <section className="v2-rise v2-d5 mt-10">
-            <h2 className="text-[22px] font-semibold tracking-tight text-ink mb-5">Agenda</h2>
-
-            <button
-              onClick={() => setIsCalendarOpen(!isCalendarOpen)}
-              className={`w-full h-14 px-6 rounded-full flex items-center justify-center gap-2.5 text-[13px] font-semibold transition-colors v2-press ${
-                isCalendarOpen
-                  ? 'bg-primary-light text-primary-deep'
-                  : 'bg-cream text-ink v2-shadow-soft'
-              }`}
-            >
-              <CalendarIcon size={16} />
-              {selectedDate && selectedTime
-                ? `${selectedDate.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}, ${selectedTime}`
-                : 'Elegir fecha y hora'}
-            </button>
-
-            {!isFormValid && (
-              <p className="text-[12px] font-medium text-warning text-center mt-3">
-                Selecciona un servicio y horario para continuar
-              </p>
-            )}
-
-            {/* Calendario colapsable */}
-            <div className={`transition-all duration-700 ease-in-out ${isCalendarOpen ? 'max-h-[800px] opacity-100 mt-6' : 'max-h-0 opacity-0 overflow-hidden'}`}>
-              <div className="rounded-[1.75rem] bg-cream v2-shadow-soft p-5">
-                <div className="flex justify-between items-center mb-5">
-                  <h4 className="text-[14px] font-semibold text-ink capitalize">
-                    {currentMonth.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}
-                  </h4>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => setCurrentMonth(new Date(currentMonth.setMonth(currentMonth.getMonth() - 1)))}
-                      aria-label="Mes anterior"
-                      className="w-9 h-9 rounded-full bg-sand flex items-center justify-center text-muted hover:text-ink transition-colors v2-press"
-                    >
-                      <ChevronRight className="rotate-180" size={14} />
-                    </button>
-                    <button
-                      onClick={() => setCurrentMonth(new Date(currentMonth.setMonth(currentMonth.getMonth() + 1)))}
-                      aria-label="Mes siguiente"
-                      className="w-9 h-9 rounded-full bg-sand flex items-center justify-center text-muted hover:text-ink transition-colors v2-press"
-                    >
-                      <ChevronRight size={14} />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-7 gap-1.5 mb-6">
-                  {['D','L','M','M','J','V','S'].map((d, i) => (
-                    <div key={i} className="text-center text-[10px] font-bold uppercase tracking-[0.18em] text-faint">{d}</div>
-                  ))}
-                  {/* Calendar Days */}
-                  {(() => {
-                    const year = currentMonth.getFullYear();
-                    const month = currentMonth.getMonth();
-                    const firstDayOfMonth = new Date(year, month, 1).getDay();
-                    const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-                    const grid = [];
-                    // Empty cells for offset
-                    for (let j = 0; j < firstDayOfMonth; j++) {
-                      grid.push(<div key={`empty-${j}`} />);
-                    }
-
-                    // Real days
-                    for (let i = 1; i <= daysInMonth; i++) {
-                      const day = i;
-                      const dateObj = new Date(year, month, day);
-                      const dayOfWeek = dateObj.getDay();
-                      const isWorkingDay = provider.availability?.some((a: any) => a.day_of_week === dayOfWeek && a.is_active);
-                      const isPast = dateObj < new Date(new Date().setHours(0,0,0,0));
-                      const isSelectedDay = selectedDate?.getDate() === day && selectedDate?.getMonth() === month && selectedDate?.getFullYear() === year;
-
-                      grid.push(
-                        <button
-                          key={day}
-                          disabled={!isWorkingDay || isPast}
-                          onClick={() => setSelectedDate(dateObj)}
-                          className={`h-10 rounded-full text-[12px] font-semibold tabular-nums transition-colors v2-press ${
-                            isSelectedDay ? 'bg-ink text-on-dark' :
-                            (isWorkingDay && !isPast) ? 'bg-sand text-ink hover:bg-primary-light' : 'bg-transparent text-faint/60 cursor-not-allowed'
-                          }`}
-                        >
-                          {day}
-                        </button>
-                      );
-                    }
-                    return grid;
-                  })()}
-                </div>
-
-                {selectedDate && (
-                  <div className="v2-scale space-y-3">
-                    <p className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-faint">
-                      Horarios disponibles
-                    </p>
-                    <div className="grid grid-cols-2 gap-2.5">
-                      {availableSlots.length > 0 ? availableSlots.map((t, i) => (
-                        <button
-                          key={i}
-                          onClick={() => setSelectedTime(t)}
-                          className={`h-12 rounded-full text-[12.5px] font-semibold tabular-nums transition-colors v2-press ${
-                            selectedTime === t
-                              ? 'bg-ink text-on-dark v2-shadow-lift'
-                              : 'bg-sand text-muted hover:text-ink'
-                          }`}
-                        >
-                          {t}
-                        </button>
-                      )) : (
-                        <p className="col-span-2 text-[13px] font-medium text-faint py-4 text-center">
-                          No hay horarios disponibles este día.
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
+        {d.fotos.length > 0 && (
+          <section className="pt-11">
+            <h2 className="pb-4 text-[24px] font-bold tracking-[-0.02em]">Trabajos</h2>
+            <div className="-mx-5 px-5 md:mx-0 md:px-0 flex md:grid md:grid-cols-3 gap-2.5 overflow-x-auto no-scrollbar snap-x">
+              {d.fotos.map(x => (
+                <button key={x.id} type="button" onClick={() => setFoto(x.image_url)} aria-label={`Ampliar ${x.title || 'foto del trabajo'}`} className="relative shrink-0 w-[72vw] max-w-[300px] md:w-auto md:max-w-none aspect-[4/5] bg-m-tile overflow-hidden snap-start cursor-pointer">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={x.image_url} alt={x.title || `Trabajo de ${p.name}`} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+                </button>
+              ))}
             </div>
           </section>
+        )}
 
-          {/* ── Portafolio: mosaico ── */}
-          {(provider as any).portfolio && (provider as any).portfolio.length > 0 && (
-            <Reveal className="mt-10">
-              <section>
-                <h2 className="text-[22px] font-semibold tracking-tight text-ink mb-5">Portafolio</h2>
-                <div className="columns-2 gap-3.5">
-                  {(provider as any).portfolio.map((item: any, i: number) => (
-                    <figure
-                      key={i}
-                      className={`group relative w-full mb-3.5 break-inside-avoid rounded-[1.9rem] overflow-hidden bg-ink ${i % 3 === 0 ? 'h-64' : i % 3 === 1 ? 'h-44' : 'h-52'}`}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={item.image}
-                        alt={item.title}
-                        className="absolute inset-0 w-full h-full object-cover v3-photo"
-                      />
-                      {item.title && (
-                        <>
-                          <div className="absolute inset-0 bg-gradient-to-t from-ink/75 via-ink/5 to-transparent" />
-                          <figcaption className="absolute inset-x-4 bottom-4">
-                            <p className="text-on-dark text-[15px] font-semibold tracking-tight leading-snug">
-                              {item.title}
-                            </p>
-                          </figcaption>
-                        </>
-                      )}
-                    </figure>
-                  ))}
-                </div>
-              </section>
-            </Reveal>
-          )}
-
-          {/* ── Reseñas ── */}
-          {provider.reviews && provider.reviews.length > 0 && (
-            <Reveal className="mt-10">
-              <section>
-                <h2 className="text-[22px] font-semibold tracking-tight text-ink mb-5">Reseñas</h2>
-                <div className="space-y-3.5">
-                  {provider.reviews.map((review: any, i: number) => (
-                    <article key={i} className="rounded-[1.75rem] bg-cream v2-shadow-soft p-5">
-                      <div className="flex items-center justify-between gap-4 mb-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className="w-10 h-10 shrink-0 rounded-full bg-primary-light text-primary-deep flex items-center justify-center text-[14px] font-bold">
-                            {review.user.charAt(0)}
-                          </span>
-                          <div className="min-w-0">
-                            <h4 className="text-[13.5px] font-semibold text-ink truncate">{review.user}</h4>
-                            <p className="text-[11.5px] font-medium text-faint">{review.date}</p>
-                          </div>
-                        </div>
-                        <div className="flex gap-0.5 shrink-0 text-amber-400">
-                          {[...Array(5)].map((_, idx) => (
-                            <Star key={idx} size={13} fill={idx < Math.floor(review.rating) ? "currentColor" : "none"} />
-                          ))}
-                        </div>
-                      </div>
-                      <p className="text-[13.5px] font-medium text-muted leading-relaxed">
-                        “{review.comment}”
-                      </p>
-                      {review.photo && (
-                        <div className="mt-4 rounded-[1.25rem] overflow-hidden">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={review.photo} alt={review.user} className="w-full max-h-56 object-cover" />
-                        </div>
-                      )}
-                    </article>
-                  ))}
-                </div>
-              </section>
-            </Reveal>
-          )}
-
-          {/* ── Confianza ── */}
-          <Reveal className="mt-10">
-            <div className="rounded-[1.75rem] bg-primary-light p-6 space-y-4">
-              <div className="flex items-center gap-3.5 text-[13.5px] font-semibold text-ink">
-                <span className="w-10 h-10 shrink-0 rounded-[0.85rem] bg-ink text-primary-on-dark flex items-center justify-center">
-                  <ShieldCheck size={18} />
+        <section className="pt-11">
+          <h2 className="pb-4 text-[24px] font-bold tracking-[-0.02em]">Servicios y precios</h2>
+          <ul className="border-y border-m-ink">
+            {p.servicios.map((s, n) => (
+              <li key={s.id} className={`py-5 flex items-start justify-between gap-5 ${n ? 'border-t border-m-rule' : ''}`}>
+                <span className="flex flex-col gap-1.5">
+                  <span className="text-[17px] leading-tight font-bold">{s.name}</span>
+                  {s.desc && <span className="text-[14px] leading-normal font-medium text-m-ash max-w-[440px]">{s.desc}</span>}
+                  {d.activo && <Link href={solicitar(s.id)} className="self-start py-1 text-[13.5px] font-bold underline underline-offset-4">Solicitar</Link>}
                 </span>
-                Pago seguro con anticipo protegido
-              </div>
-              <div className="flex items-center gap-3.5 text-[13.5px] font-semibold text-ink">
-                <span className="w-10 h-10 shrink-0 rounded-[0.85rem] bg-ink text-primary-on-dark flex items-center justify-center">
-                  <MessageSquare size={18} />
+                <span className="shrink-0 flex flex-col gap-1 text-right">
+                  {s.desde !== undefined
+                    ? <><span className="text-[17px] leading-tight font-bold tabular-nums">{formatMxn(s.desde)}</span><span className="text-[12.5px] font-medium text-m-ash">{s.unidad}</span></>
+                    : <span className="text-[13.5px] leading-tight font-semibold text-m-ash">Se cotiza<br />en visita</span>}
                 </span>
-                Soporte certificado 24/7
-              </div>
-            </div>
-          </Reveal>
-        </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {horario.length > 0 && (
+          <section className="pt-11">
+            <h2 className="pb-4 text-[24px] font-bold tracking-[-0.02em]">Horario</h2>
+            <ul className="flex flex-wrap gap-2">
+              {horario.map(h => (
+                <li key={h.day_of_week} className="bg-m-paper border border-m-rule px-4 py-3 flex flex-col gap-1">
+                  <span className="text-[14px] font-bold">{DIAS[h.day_of_week]}</span>
+                  <span className="text-[12.5px] font-medium text-m-ash tabular-nums">{hora12(h.start_time)} a {hora12(h.end_time)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {d.reviews.length > 0 && (
+          <section className="pt-11">
+            <h2 className="pb-4 text-[24px] font-bold tracking-[-0.02em]">Lo que dicen sus clientes</h2>
+            <ul className="border-y border-m-ink">
+              {d.reviews.map((r, n) => (
+                <li key={r.id} className={`py-5 flex flex-col gap-2 ${n ? 'border-t border-m-rule' : ''}`}>
+                  <span className="flex items-center gap-3">
+                    <span className="flex gap-0.5" role="img" aria-label={`${r.rating} de 5`}>{[1, 2, 3, 4, 5].map(i => <Star key={i} size={14} className={i <= Math.round(r.rating) ? 'fill-m-ink text-m-ink' : 'text-m-rule'} />)}</span>
+                    <span className="text-[12.5px] font-medium text-m-ash">{new Date(r.created_at).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}</span>
+                  </span>
+                  {r.comment && <p className="text-[15px] leading-normal font-medium">{r.comment}</p>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {d.activo ? (
+          <section className="max-lg:hidden pt-12 flex items-center gap-5">
+            <Link href={solicitar()} className={`${BTN_INK} h-14 px-12`}>Solicitar a {p.name}</Link>
+            <p className="text-[13px] leading-normal font-medium text-m-ash max-w-[340px]">Tu pago queda resguardado hasta que confirmas. Garantía de hasta {formatMxn(PLAN.guaranteeCap)}.</p>
+          </section>
+        ) : (
+          <p className="mt-12 bg-m-paper border border-m-rule p-5 text-[14.5px] font-semibold">Este profesional no recibe solicitudes por ahora. {oficio && <Link href={`/cliente/oficios/${oficio.slug}`} className="underline underline-offset-4">Ver otros de {oficio.short.toLowerCase()}</Link>}</p>
+        )}
       </div>
 
-      {/* ── CTA sticky inferior de vidrio ── */}
-      <div className="fixed bottom-5 inset-x-0 z-[70] px-5 pb-[env(safe-area-inset-bottom)] pointer-events-none">
-        <div className="pointer-events-auto max-w-3xl mx-auto glass rounded-[1.9rem] p-3 pl-6 flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-faint">
-              Total estimado
-            </p>
-            <p className="text-[24px] font-bold tracking-tight text-ink tabular-nums leading-tight">
-              ${totalPrice}
-              <span className="text-[12px] font-semibold text-faint ml-1">MXN</span>
-            </p>
-            {selectedServices.length > 0 && (
-              <p className="text-[11.5px] font-medium text-primary-deep">
-                {selectedServices.length} {selectedServices.length === 1 ? 'servicio' : 'servicios'}
-              </p>
-            )}
-          </div>
-          <button
-            onClick={handleBooking}
-            disabled={!isFormValid}
-            className={`shrink-0 h-14 px-7 rounded-full text-[13px] font-bold flex items-center gap-2 transition-colors v2-press ${
-              isFormValid
-                ? 'bg-ink text-on-dark'
-                : 'bg-faint/40 text-muted cursor-not-allowed'
-            }`}
-          >
-            Solicitar servicio <ArrowUpRight size={17} />
-          </button>
+      {d.activo && (
+        <div className="lg:hidden fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-[60] bg-m-ink">
+          <Link href={solicitar()} className="m-label m-on-ink h-[60px] flex items-center justify-center text-white">Solicitar</Link>
         </div>
-      </div>
-      <AuthSheet
-        open={authOpen}
-        reason="Crea tu cuenta para solicitar este servicio"
-        onClose={() => setAuthOpen(false)}
-        onAuthed={() => { setAuthOpen(false); goToCheckout(); }}
-      />
+      )}
+
+      {foto && (
+        <div role="dialog" aria-modal="true" aria-label="Foto ampliada" className="m-fade fixed inset-0 z-[90] bg-m-ink/95 flex flex-col items-center justify-center p-4 gap-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={foto} alt={`Trabajo de ${p.name}`} className="max-w-full max-h-[82vh] object-contain" />
+          <button type="button" autoFocus onClick={() => setFoto(null)} className={`${BTN_LINE} m-on-ink h-12 px-8 border-white text-white cursor-pointer`}>Cerrar</button>
+        </div>
+      )}
+
+      <MaisonFooter />
+      <ClientNav hideOnDesktop />
     </main>
   );
 }

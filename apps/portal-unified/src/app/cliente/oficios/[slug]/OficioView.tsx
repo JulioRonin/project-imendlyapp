@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { PLAN, formatMxn } from '@/lib/pricing';
 import { OFICIOS, getOficio, tarifaBase } from '@/lib/oficios';
-import { ofrece, usePerfiles } from '@/hooks/usePerfiles';
+import { ofrece, serviciosDelOficio, usePerfiles } from '@/hooks/usePerfiles';
 import { LogoPerfil } from '@/components/client/LogoPerfil';
 import { ClientNav } from '@/components/client/ClientNav';
 import { MaisonHeader, MaisonFooter, BTN_INK, BTN_LINE, BTN_ICON } from '@/components/client/maison';
@@ -30,14 +30,15 @@ export function OficioView({ slug }: { slug: string }) {
   const [elegido, setElegido] = useState<string | null>(null);
   const [marcados, setMarcados] = useState<string[]>([]);
 
+  const delOficio = serviciosDelOficio(oficio, perfiles);
   const sel = perfiles?.find(p => p.id === elegido) ?? null;
   // Con un profesional elegido se listan sus servicios y sus precios
-  const servicios = sel ? sel.servicios : oficio.services;
+  const servicios = sel ? sel.servicios : delOficio;
 
   const elegir = (id: string | null) => {
     setElegido(id);
     const p = perfiles?.find(x => x.id === id);
-    const lista = p ? p.servicios : oficio.services;
+    const lista = p ? p.servicios : delOficio;
     setMarcados(prev => prev.filter(m => lista.some(x => x.id === m)));
   };
   const marcar = (id: string) => setMarcados(prev => (prev.includes(id) ? prev.filter(m => m !== id) : [...prev, id]));
@@ -47,7 +48,8 @@ export function OficioView({ slug }: { slug: string }) {
   if (elegido) q.set('pro', elegido);
   marcados.forEach(m => q.append('s', m));
   const solicitarHref = `/cliente/oficios/${slug}/solicitar${q.size ? `?${q}` : ''}`;
-  const base = tarifaBase(oficio);
+  // Si ya nadie publica precio en ningún servicio, se muestra la referencia del oficio
+  const base = tarifaBase({ ...oficio, services: delOficio.some(x => x.desde !== undefined) ? delOficio : oficio.services });
 
   const proyectoHref = `/cliente/proyectos/nuevo?categoria=${encodeURIComponent(oficio.projectCategory)}`;
 

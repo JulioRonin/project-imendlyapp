@@ -42,7 +42,7 @@ export const POST = handle(async (request) => {
 
   const names = [...new Set(body.services.filter(s => typeof s === 'string' && s !== CUSTOM))];
   const { data: catalog } = names.length
-    ? await db.from('provider_services').select('name, price').eq('provider_id', provider.id).in('name', names)
+    ? await db.from('provider_services').select('name, price').eq('provider_id', provider.id).in('name', names).gt('price', 0)
     : { data: [] as { name: string; price: number }[] };
   if ((catalog?.length ?? 0) !== names.length) throw new HttpError(400, 'Alguno de los servicios ya no está disponible. Recarga la página.');
 
