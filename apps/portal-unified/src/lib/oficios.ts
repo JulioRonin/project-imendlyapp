@@ -3,7 +3,16 @@
 // del lado del cliente: textos, fotos, precios de referencia y a qué
 // categorías de la base de datos corresponde cada oficio.
 
-export type PrecioModo = 'fijo' | 'visita';
+export interface Servicio {
+  id: string;
+  name: string;
+  /** Qué incluye, en una o dos frases. */
+  desc: string;
+  /** Tarifa de referencia en MXN. Sin tarifa = se cotiza en visita. */
+  desde?: number;
+  /** A qué corresponde la tarifa ("por visita de 4 horas", "por equipo"). */
+  unidad?: string;
+}
 
 export interface Oficio {
   num: string;
@@ -18,8 +27,6 @@ export interface Oficio {
   desc: string;
   /** Párrafo de la ficha. */
   about: string;
-  /** Precio de referencia. Provisional: se ajusta aquí y cambia en toda la app. */
-  price: string;
   /** Cómo se define el precio en este oficio. */
   pricing: string;
   image: string;
@@ -28,7 +35,10 @@ export interface Oficio {
   dbCategories: string[];
   /** Categoría que se preselecciona al publicar un proyecto desde la ficha. */
   projectCategory: string;
-  services: { name: string; modo: PrecioModo }[];
+  /** Servicios con su tarifa de referencia. Las tarifas son provisionales: se ajustan aquí y cambian en toda la app. */
+  services: Servicio[];
+  /** Versión de la sala que resalta este oficio en la portada: foto, acercamiento y cuánto se oscurece el entorno (0 a 1). */
+  scene: { image: string; alt: string; zoom: number; sombra: number };
   /** Etiquetas sobre la foto de la ficha: posición en % y lado del texto. */
   labels: { text: string; x: number; y: number; side: 'left' | 'right' }[];
   /** Punto del oficio en la foto de la sala: [x, y] en % para móvil (recorte vertical) y escritorio (foto completa). */
@@ -44,20 +54,20 @@ export const OFICIOS: Oficio[] = [
     title: ['Limpieza', 'de casa'],
     desc: 'Mantenimiento, limpieza profunda y post-obra.',
     about: 'Tu casa atendida por personas que conocemos. Eliges el tipo de limpieza, agendas el día y pagas dentro de la app.',
-    price: 'desde $400',
-    pricing: 'Precio fijo por servicio',
+    pricing: 'Con tarifa o en visita',
     image: '/oficios/limpieza.jpg',
     alt: 'Paños de lino doblados, un cepillo de madera y un atomizador de vidrio ámbar',
     dbCategories: ['Limpieza'],
     projectCategory: 'Limpieza',
     services: [
-      { name: 'Limpieza de mantenimiento', modo: 'fijo' },
-      { name: 'Limpieza profunda', modo: 'fijo' },
-      { name: 'Lavado de salas y alfombras', modo: 'fijo' },
-      { name: 'Limpieza post-obra', modo: 'visita' },
+      { id: 'mantenimiento', name: 'Limpieza de mantenimiento', desc: 'Pisos, baños, cocina, polvo y camas, con una persona.', desde: 600, unidad: 'por visita de 4 horas' },
+      { id: 'profunda', name: 'Limpieza profunda', desc: 'Todo lo anterior más azulejos, vidrios por dentro, muebles por debajo y electrodomésticos por fuera.', desde: 1000, unidad: 'por visita' },
+      { id: 'salas', name: 'Lavado de salas y alfombras', desc: 'Lavado y extracción en casa. Se cotiza según tamaño, tela y manchas.' },
+      { id: 'postobra', name: 'Limpieza post-obra', desc: 'Retiro de polvo fino, pintura y residuos después de una remodelación.' },
     ],
+    scene: { image: '/oficios/sala-limpieza.jpg', alt: 'La sala con el sofá en lino blanco recién lavado', zoom: 1.12, sombra: 0.42 },
     labels: [{ text: 'Limpieza profunda', x: 67, y: 33, side: 'left' }],
-    spot: { m: [75.6, 62.3], d: [72, 61.9] },
+    spot: { m: [82, 71], d: [72, 61.9] },
   },
   {
     num: '02',
@@ -67,23 +77,23 @@ export const OFICIOS: Oficio[] = [
     title: ['Climas', 'y minisplit'],
     desc: 'Instalación y mantenimiento de minisplit.',
     about: 'Mantenimiento, instalación y reparación de minisplit. El técnico revisa tu equipo y te confirma el precio antes de empezar.',
-    price: 'desde $400',
-    pricing: 'Fijo o tras revisión',
+    pricing: 'Con tarifa o en visita',
     image: '/oficios/clima.jpg',
     alt: 'Un minisplit blanco sobre fondo claro',
     dbCategories: ['Climas/AC', 'Climas', 'Aire acondicionado'],
     projectCategory: 'Climas/AC',
     services: [
-      { name: 'Mantenimiento de minisplit', modo: 'fijo' },
-      { name: 'Instalación de minisplit', modo: 'visita' },
-      { name: 'Carga de gas refrigerante', modo: 'visita' },
-      { name: 'Detección de fugas', modo: 'visita' },
+      { id: 'mantenimiento', name: 'Mantenimiento de minisplit', desc: 'Lavado de filtros, serpentín y turbina, revisión de drenaje y prueba de enfriamiento.', desde: 800, unidad: 'por equipo' },
+      { id: 'instalacion', name: 'Instalación de minisplit', desc: 'Montaje, tubería, conexión y vacío. Se revisa distancia, muro y toma eléctrica.' },
+      { id: 'gas', name: 'Carga de gas refrigerante', desc: 'Primero se busca la fuga; después se carga según el tipo de gas y la capacidad.' },
+      { id: 'fugas', name: 'Detección y reparación de fugas', desc: 'Prueba de presión y reparación. El precio depende de dónde esté la fuga.' },
     ],
+    scene: { image: '/oficios/sala-climas.jpg', alt: 'La sala con un minisplit negro nuevo y las cortinas movidas por el aire', zoom: 1.16, sombra: 0.42 },
     labels: [
       { text: 'Instalación', x: 30, y: 42, side: 'right' },
       { text: 'Mantenimiento', x: 52, y: 62, side: 'right' },
     ],
-    spot: { m: [32.8, 16.6], d: [37.75, 16.5] },
+    spot: { m: [44.2, 19.5], d: [44.5, 19.5] },
   },
   {
     num: '03',
@@ -92,19 +102,19 @@ export const OFICIOS: Oficio[] = [
     short: 'Electricidad',
     title: ['Electricidad', 'para tu casa'],
     desc: 'Contactos, tableros e iluminación.',
-    about: 'Desde cambiar un contacto hasta revisar el tablero. Lo sencillo tiene precio fijo; lo demás se cotiza después de una revisión.',
-    price: 'desde $350',
-    pricing: 'Fijo o tras revisión',
+    about: 'Desde cambiar un contacto hasta revisar el tablero. Lo sencillo tiene tarifa; lo demás se cotiza en una visita.',
+    pricing: 'Con tarifa o en visita',
     image: '/oficios/lampara.jpg',
     alt: 'Una lámpara colgante color crema, encendida',
     dbCategories: ['Electricidad', 'Electricista'],
     projectCategory: 'Electricidad',
     services: [
-      { name: 'Contactos y apagadores', modo: 'fijo' },
-      { name: 'Lámparas y ventiladores', modo: 'fijo' },
-      { name: 'Revisión de tablero', modo: 'visita' },
-      { name: 'Cortocircuitos', modo: 'visita' },
+      { id: 'contactos', name: 'Contactos y apagadores', desc: 'Visita y cambio de un contacto o apagador. Cada pieza adicional se suma en el momento.', desde: 500, unidad: 'por visita con un arreglo' },
+      { id: 'lamparas', name: 'Lámparas y ventiladores', desc: 'Instalación de una lámpara o ventilador que ya tengas, con salida eléctrica existente.', desde: 600, unidad: 'por pieza' },
+      { id: 'tablero', name: 'Revisión de tablero', desc: 'Diagnóstico de pastillas, cargas y tierra física, con recomendaciones por escrito.' },
+      { id: 'cortos', name: 'Cortocircuitos y cableado', desc: 'Localización de la falla y reparación o recableado de la zona afectada.' },
     ],
+    scene: { image: '/oficios/sala-electricidad.jpg', alt: 'La sala al anochecer con la lámpara de pie y la luz indirecta encendidas', zoom: 1.1, sombra: 0 },
     labels: [
       { text: 'Instalación', x: 50, y: 20, side: 'right' },
       { text: 'Iluminación', x: 50, y: 60, side: 'right' },
@@ -119,23 +129,23 @@ export const OFICIOS: Oficio[] = [
     title: ['Carpintería', 'a medida'],
     desc: 'Reparación, puertas, clósets y cocinas a medida.',
     about: 'Muebles y piezas hechos para tu casa. El carpintero visita, mide y te envía el precio final. No pagas nada hasta aprobarlo.',
-    price: 'desde $1,500',
-    pricing: 'Precio final tras la visita',
+    pricing: 'Con tarifa o en visita',
     image: '/oficios/silla.jpg',
     alt: 'Una silla de roble hecha a mano, con respaldo curvo',
     dbCategories: ['Carpintería'],
     projectCategory: 'Carpintería',
     services: [
-      { name: 'Reparación de muebles', modo: 'fijo' },
-      { name: 'Puertas', modo: 'visita' },
-      { name: 'Clóset a medida', modo: 'visita' },
-      { name: 'Cocina integral', modo: 'visita' },
+      { id: 'reparacion', name: 'Reparación de muebles', desc: 'Ajuste de cajones, bisagras, patas o uniones en un mueble, en tu casa.', desde: 800, unidad: 'por mueble' },
+      { id: 'puertas', name: 'Puertas', desc: 'Fabricación, cambio o ajuste. Se mide el marco y se elige la madera.' },
+      { id: 'closet', name: 'Clóset a medida', desc: 'Diseño, fabricación e instalación según tu espacio, herrajes y acabado.' },
+      { id: 'cocina', name: 'Cocina integral', desc: 'Levantamiento de medidas, propuesta de distribución, fabricación y montaje.' },
     ],
+    scene: { image: '/oficios/sala-carpinteria.jpg', alt: 'La sala con una silla de nogal hecha a mano', zoom: 1.16, sombra: 0.42 },
     labels: [
       { text: 'Madera sólida', x: 36, y: 20, side: 'right' },
       { text: 'Hecho a medida', x: 59.5, y: 50, side: 'right' },
     ],
-    spot: { m: [32.3, 68.6], d: [37.5, 72] },
+    spot: { m: [47.5, 64.5], d: [46.5, 64.5] },
   },
   {
     num: '05',
@@ -145,18 +155,18 @@ export const OFICIOS: Oficio[] = [
     title: ['Interiores', 'como nuevos'],
     desc: 'Pintura, tablaroca y pisos.',
     about: 'Pintura, tablaroca y pisos. El profesional visita el espacio, mide y te envía el precio final antes de empezar.',
-    price: 'desde $50/m²',
-    pricing: 'Precio final tras la visita',
+    pricing: 'Con tarifa o en visita',
     image: '/oficios/interiores.jpg',
     alt: 'Un rodillo, una llana y muestras de piso de madera',
     dbCategories: ['Interiores', 'Pintura', 'Tablaroca', 'Pisos', 'Albañilería', 'Remodelación'],
     projectCategory: 'Interiores',
     services: [
-      { name: 'Pintura de interiores', modo: 'visita' },
-      { name: 'Tablaroca', modo: 'visita' },
-      { name: 'Pisos', modo: 'visita' },
-      { name: 'Resanes y acabados', modo: 'visita' },
+      { id: 'recamara', name: 'Pintura de una recámara', desc: 'Dos manos en muros, con protección de pisos y muebles. Solo mano de obra.', desde: 1500, unidad: 'por recámara' },
+      { id: 'pintura', name: 'Pintura de casa completa', desc: 'Se miden los muros, se revisa la humedad y se define tono y acabado.' },
+      { id: 'tablaroca', name: 'Tablaroca', desc: 'Muros, plafones y nichos, listos para pintar.' },
+      { id: 'pisos', name: 'Pisos', desc: 'Instalación de cerámica, laminado o madera. Se revisa el nivel del firme.' },
     ],
+    scene: { image: '/oficios/sala-interiores.jpg', alt: 'La sala con el muro del fondo recién pintado en terracota', zoom: 1.04, sombra: 0 },
     labels: [
       { text: 'Pintura', x: 62, y: 40, side: 'right' },
       { text: 'Pisos', x: 34, y: 60, side: 'right' },
@@ -164,6 +174,12 @@ export const OFICIOS: Oficio[] = [
     spot: { m: [70.5, 30], d: [63.75, 30.4] },
   },
 ];
+
+/** Servicio con la tarifa más baja del oficio: de ahí sale el "desde" de la portada y de la ficha. */
+export function tarifaBase(oficio: Oficio): Servicio & { desde: number } {
+  const conTarifa = oficio.services.filter((x): x is Servicio & { desde: number } => x.desde !== undefined);
+  return conTarifa.reduce((min, x) => (x.desde < min.desde ? x : min));
+}
 
 export const getOficio = (slug: string) => OFICIOS.find(o => o.slug === slug);
 

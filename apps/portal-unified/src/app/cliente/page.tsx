@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/hooks/useSession';
 import { PLAN, formatMxn } from '@/lib/pricing';
-import { OFICIOS } from '@/lib/oficios';
+import { OFICIOS, tarifaBase } from '@/lib/oficios';
 import { ClientNav } from '@/components/client/ClientNav';
+import { SalaEscenas } from '@/components/client/SalaEscenas';
 import { Reveal } from '@/components/client/ui';
 import { MaisonHeader, MaisonFooter, BTN_INK, BTN_LINE, BTN_ICON } from '@/components/client/maison';
 
@@ -41,6 +42,7 @@ export default function ClientHome() {
   }, [user]);
 
   const sel = OFICIOS[i];
+  const base = tarifaBase(sel);
   const go = (n: number) => setI((n + TOTAL) % TOTAL);
 
   return (
@@ -101,44 +103,7 @@ export default function ClientHome() {
 
           {/* Foto con los puntos */}
           <div className="order-2 md:order-1 md:col-span-2 relative aspect-[390/440] md:aspect-[3/2] bg-m-tile">
-            <Image
-              src="/oficios/sala.jpg"
-              alt="Una sala en tonos piedra con sofá de lino, silla de roble, lámpara de pie y minisplit"
-              fill
-              preload
-              sizes="(min-width: 1280px) 860px, (min-width: 768px) 80vw, 170vw"
-              className="object-cover object-[45%_50%]"
-            />
-            {OFICIOS.map((o, idx) => {
-              const on = idx === i;
-              return (
-                <button
-                  key={o.slug}
-                  type="button"
-                  onClick={() => setI(idx)}
-                  aria-label={`${o.num}, ${o.name}`}
-                  aria-pressed={on}
-                  style={{
-                    '--mx': `${o.spot.m[0]}%`, '--my': `${o.spot.m[1]}%`,
-                    '--dx': `${o.spot.d[0]}%`, '--dy': `${o.spot.d[1]}%`,
-                  } as CSSProperties}
-                  className="group absolute left-[var(--mx)] top-[var(--my)] md:left-[var(--dx)] md:top-[var(--dy)] -translate-x-[22px] -translate-y-1/2 h-11 flex items-center cursor-pointer"
-                >
-                  <span className="w-11 h-11 flex items-center justify-center">
-                    <span
-                      className={`m-round w-[30px] h-[30px] rounded-full border-[1.5px] border-white flex items-center justify-center text-[10.5px] font-bold shadow-[0_2px_10px_rgba(27,26,24,0.2)] ${
-                        on ? 'bg-m-ink text-white' : 'bg-white/70 text-m-ink group-hover:bg-white'
-                      }`}
-                    >
-                      {o.num}
-                    </span>
-                  </span>
-                  <span className={`max-md:hidden inline-flex m-label px-2.5 py-1.5 m-chip-shadow ${on ? 'bg-m-ink text-white' : 'bg-white text-m-ink'}`}>
-                    {o.short}
-                  </span>
-                </button>
-              );
-            })}
+            <SalaEscenas index={i} onSelect={setI} />
           </div>
 
           {/* Paginación lateral (escritorio) */}
@@ -188,7 +153,8 @@ export default function ClientHome() {
             <div className="flex gap-7 md:gap-10 pt-1">
               <span className="flex flex-col gap-[5px]">
                 <span className="m-label text-m-ash">Precio de referencia</span>
-                <span className="text-[17px] font-bold">{sel.price}</span>
+                <span className="text-[17px] font-bold">desde {formatMxn(base.desde)}</span>
+                <span className="text-[12.5px] leading-tight font-medium text-m-ash">{base.unidad}</span>
               </span>
               <span className="flex flex-col gap-[5px]">
                 <span className="m-label text-m-ash">Profesionales</span>

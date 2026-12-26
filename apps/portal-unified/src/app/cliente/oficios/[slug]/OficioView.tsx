@@ -6,17 +6,39 @@ import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { PLAN, formatMxn } from '@/lib/pricing';
-import { OFICIOS, atiendeOficio, getOficio } from '@/lib/oficios';
+import { OFICIOS, atiendeOficio, getOficio, tarifaBase } from '@/lib/oficios';
+import { muestraDeOficio } from '@/lib/proveedoresMuestra';
+import { LogoMuestra } from '@/components/client/LogoMuestra';
 import { ClientNav } from '@/components/client/ClientNav';
 import { MaisonHeader, MaisonFooter, BTN_INK, BTN_LINE, BTN_ICON } from '@/components/client/maison';
 
-interface Pro {
+/** Un profesional en la ficha: registrado (con enlace a su perfil) o de muestra. */
+interface Perfil {
   id: string;
   name: string;
+  /** Línea bajo el nombre: reseñas si es real, especialidad si es de muestra. */
+  nota: string;
   avatar: string | null;
-  rating: number;
-  reviews: number;
-  from: number;
+  muestra: boolean;
+  /** Ids de los servicios del catálogo que ofrece. */
+  servicios: string[];
+}
+
+const norm = (t: string) => t.trim().toLowerCase();
+
+/** Logo cuadrado: marca de muestra, foto del profesional o sus iniciales. */
+function Logo({ p, className }: { p: Perfil; className: string }) {
+  if (p.muestra) return <LogoMuestra id={p.id} className={`block ${className}`} />;
+  return (
+    <span className={`relative flex items-center justify-center bg-m-tile overflow-hidden font-bold text-m-ash ${className}`}>
+      {p.avatar ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={p.avatar} alt="" className="absolute inset-0 w-full h-full object-cover" />
+      ) : (
+        <span aria-hidden>{p.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()}</span>
+      )}
+    </span>
+  );
 }
 
 const PASOS = [
@@ -27,7 +49,7 @@ const PASOS = [
 
 const TOTAL_LABEL = String(OFICIOS.length).padStart(2, '0');
 
-/** Ficha de un oficio: foto, servicios, cómo funciona y los profesionales admitidos. */
+/** Ficha de un oficio: foto, profesionales con su logo, servicios con tarifa y cómo funciona. */
 export function OficioView({ slug }: { slug: string }) {
   const oficio = getOficio(slug)!;
   const idx = OFICIOS.indexOf(oficio);
@@ -35,47 +57,61 @@ export function OficioView({ slug }: { slug: string }) {
   const next = OFICIOS[(idx + 1) % OFICIOS.length];
 
   // null = cargando
-  const [pros, setPros] = useState<Pro[] | null>(null);
+  const [reales, setReales] = useState<Perfil[] | null>(null);
+  const [elegido, setElegido] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
     const load = async () => {
       const { data, error } = await supabase
         .from('providers')
-        .select('id, category, categories, rating, reviews_count, is_verified, account_status, base_price, users!inner ( full_name, avatar_url ), provider_services ( price )')
+        .select('id, category, categories, rating, reviews_count, is_verified, account_status, users!inner ( full_name, avatar_url ), provider_services ( name )')
         .eq('is_verified', true)
         .eq('account_status', 'active');
       if (!alive) return;
       if (error) {
         console.error('No se pudieron cargar los profesionales:', error.message);
-        setPros([]);
+        setReales([]);
         return;
       }
       const list = (data ?? [])
         .filter(p => atiendeOficio(oficio, p))
         .map(p => {
           const u = Array.isArray(p.users) ? p.users[0] : p.users;
-          const prices = (p.provider_services ?? []).map(s => Number(s.price)).filter(n => n > 0);
+          const suyos = (p.provider_services ?? []).map(x => norm(String(x.name)));
+          const reviews = Number(p.reviews_count) || 0;
+          const rating = Number(p.rating) || 0;
           return {
             id: p.id as string,
             name: u?.full_name || 'Profesional I mendly',
+            nota: reviews > 0 ? `${rating.toFixed(1)} · ${reviews} ${reviews === 1 ? 'reseña' : 'reseñas'}` : 'Nuevo en I mendly',
             avatar: u?.avatar_url || null,
-            rating: Number(p.rating) || 0,
-            reviews: Number(p.reviews_count) || 0,
-            from: prices.length ? Math.min(...prices) : Number(p.base_price) || 0,
+            muestra: false,
+            servicios: oficio.services.filter(x => suyos.includes(norm(x.name))).map(x => x.id),
+            rating,
+            reviews,
           };
         })
         .sort((a, b) => b.rating - a.rating || b.reviews - a.reviews);
-      setPros(list);
+      setReales(list);
     };
     load();
     return () => { alive = false; };
   }, [oficio]);
 
+  // Mientras el oficio no tenga profesionales registrados se muestran los de muestra
+  const vistaPrevia = reales !== null && reales.length === 0;
+  const perfiles: Perfil[] | null = vistaPrevia
+    ? muestraDeOficio(slug).map(m => ({ id: m.id, name: m.name, nota: m.lema, avatar: null, muestra: true, servicios: m.servicios }))
+    : reales;
+  const sel = perfiles?.find(p => p.id === elegido) ?? null;
+  const servicios = sel && sel.servicios.length ? oficio.services.filter(x => sel.servicios.includes(x.id)) : oficio.services;
+  const base = tarifaBase(oficio);
+
   const proyectoHref = `/cliente/proyectos/nuevo?categoria=${encodeURIComponent(oficio.projectCategory)}`;
 
   return (
-    <main className="m-scope min-h-screen bg-m-ground text-m-ink pb-24 overflow-x-hidden">
+    <main className="m-scope min-h-screen bg-m-ground text-m-ink pb-24 overflow-x-clip">
       <MaisonHeader />
 
       <div className="mx-auto max-w-[1440px] lg:grid lg:grid-cols-2 lg:items-start">
@@ -142,29 +178,135 @@ export function OficioView({ slug }: { slug: string }) {
               </span>
             </div>
             <p className="text-[14.5px] leading-[1.55] font-medium text-m-ash max-w-[520px]">{oficio.about}</p>
-            <p className="flex items-baseline gap-2.5">
-              <span className="text-[24px] font-extrabold tracking-[-0.02em]">{oficio.price}</span>
-              <span className="m-label text-m-ash">Precio de referencia</span>
+            <p className="flex flex-col gap-1">
+              <span className="flex items-baseline gap-2.5">
+                <span className="text-[24px] font-extrabold tracking-[-0.02em]">desde {formatMxn(base.desde)}</span>
+                <span className="m-label text-m-ash">Precio de referencia</span>
+              </span>
+              <span className="text-[13.5px] font-medium text-m-ash">{base.name}, {base.unidad}</span>
             </p>
             <a href="#profesionales" className={`${BTN_INK} h-[54px] lg:self-start lg:px-14`}>
               Solicitar
             </a>
           </section>
 
-          {/* Servicios del oficio */}
-          <section className="px-5 lg:px-14 pb-10">
-            <div className="flex items-baseline justify-between pb-3.5">
-              <h2 className="text-[22px] font-bold tracking-[-0.02em]">Servicios</h2>
-              <span className="m-label text-m-ash">Cómo se cotiza</span>
+          {/* Profesionales del oficio, con su logo */}
+          <section id="profesionales" className="px-5 lg:px-14 pb-11 scroll-mt-4">
+            <div className="flex items-baseline justify-between gap-3 pb-3.5">
+              <h2 className="text-[22px] font-bold tracking-[-0.02em]">Profesionales</h2>
+              <span className="m-label text-m-ash">{vistaPrevia ? 'Vista previa' : 'Admitidos por I mendly'}</span>
             </div>
+
+            {perfiles === null ? (
+              <div className="grid grid-cols-3 gap-3 lg:gap-4" aria-busy="true" aria-label="Cargando profesionales">
+                {[0, 1, 2].map(n => (
+                  <span key={n} className="flex flex-col gap-2.5">
+                    <span className="aspect-square bg-m-tile animate-pulse" />
+                    <span className="h-4 w-3/4 bg-m-tile animate-pulse" />
+                  </span>
+                ))}
+              </div>
+            ) : perfiles.length === 0 ? (
+              <div className="border-y border-m-ink py-7 flex flex-col gap-2">
+                <p className="text-[18px] font-bold">Estamos admitiendo a los primeros.</p>
+                <p className="text-[14.5px] leading-normal font-medium text-m-ash max-w-[440px]">
+                  Todavía no hay profesionales de {oficio.short.toLowerCase()} disponibles. Publica tu proyecto y lo verán en cuanto entren.
+                </p>
+              </div>
+            ) : (
+              <>
+                {vistaPrevia && (
+                  <p className="pb-4 text-[13.5px] leading-normal font-medium text-m-ash max-w-[520px]">
+                    Ejemplo de cómo se verán los profesionales de {oficio.short.toLowerCase()}. Todavía no se pueden contratar; publica tu proyecto y lo verán en cuanto entren.
+                  </p>
+                )}
+                <ul className="grid grid-cols-3 gap-x-3 gap-y-5 lg:gap-x-4">
+                  {perfiles.map(p => {
+                    const on = p.id === elegido;
+                    const cuerpo = (
+                      <>
+                        <Logo p={p} className={`w-full aspect-square text-[24px] ${on ? 'outline-2 outline-offset-[3px] outline-m-ink' : 'group-hover:opacity-90'}`} />
+                        <span className="flex flex-col gap-1">
+                          <span className="text-[15px] leading-tight font-bold">{p.name}</span>
+                          <span className="text-[12.5px] leading-tight font-medium text-m-ash">{p.nota}</span>
+                        </span>
+                      </>
+                    );
+                    return (
+                      <li key={p.id}>
+                        {p.muestra ? (
+                          <button
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => setElegido(on ? null : p.id)}
+                            className="group w-full flex flex-col gap-3 text-left cursor-pointer"
+                          >
+                            {cuerpo}
+                          </button>
+                        ) : (
+                          <Link href={`/cliente/providers/${p.id}`} className="group flex flex-col gap-3">{cuerpo}</Link>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+          </section>
+
+          {/* Servicios con su tarifa y quién los ofrece */}
+          <section className="px-5 lg:px-14 pb-10">
+            <div className="flex items-baseline justify-between gap-3 pb-3.5">
+              <h2 className="text-[22px] font-bold tracking-[-0.02em]">Servicios y tarifas</h2>
+              {sel ? (
+                <button type="button" onClick={() => setElegido(null)} className="m-label py-2 underline underline-offset-4 cursor-pointer">
+                  Ver todos
+                </button>
+              ) : (
+                <span className="m-label text-m-ash">{oficio.services.length} servicios</span>
+              )}
+            </div>
+            {sel && (
+              <p aria-live="polite" className="pb-3.5 text-[13.5px] font-medium text-m-ash">
+                Lo que ofrece <span className="font-bold text-m-ink">{sel.name}</span>
+              </p>
+            )}
             <ul className="border-y border-m-ink">
-              {oficio.services.map((s, n) => (
-                <li key={s.name} className={`flex items-center justify-between gap-3.5 py-[18px] ${n ? 'border-t border-m-rule' : ''}`}>
-                  <span className="text-[17px] font-bold">{s.name}</span>
-                  <span className="m-label text-m-ash text-right">{s.modo === 'fijo' ? 'Precio fijo' : 'Tras visita'}</span>
-                </li>
-              ))}
+              {servicios.map((s, n) => {
+                const quienes = (perfiles ?? []).filter(p => p.servicios.includes(s.id));
+                return (
+                  <li key={s.id} className={`flex flex-col gap-3 py-5 ${n ? 'border-t border-m-rule' : ''}`}>
+                    <div className="flex items-start justify-between gap-5">
+                      <span className="text-[17px] leading-tight font-bold">{s.name}</span>
+                      {s.desde !== undefined ? (
+                        <span className="shrink-0 flex flex-col gap-1 text-right">
+                          <span className="text-[17px] leading-tight font-bold tabular-nums">desde {formatMxn(s.desde)}</span>
+                          <span className="text-[12.5px] leading-tight font-medium text-m-ash">{s.unidad}</span>
+                        </span>
+                      ) : (
+                        <span className="m-label shrink-0 pt-1 text-right text-m-ash">Se cotiza<br />en visita</span>
+                      )}
+                    </div>
+                    <p className="text-[14px] leading-normal font-medium text-m-ash max-w-[440px]">
+                      {s.desc}
+                    </p>
+                    {quienes.length > 0 && (
+                      <ul aria-label={`Ofrecen ${s.name.toLowerCase()}`} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        {quienes.map(p => (
+                          <li key={p.id} className="flex items-center gap-2 text-[12.5px] font-semibold">
+                            <Logo p={p} className="w-7 h-7 shrink-0 text-[10px]" />
+                            {p.name}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
+            <p className="pt-3.5 text-[12.5px] leading-normal font-medium text-m-ash max-w-[460px]">
+              Tarifas de referencia. Cada profesional confirma la suya y tú la apruebas antes de pagar.
+            </p>
           </section>
 
           {/* Cómo funciona */}
@@ -180,65 +322,8 @@ export function OficioView({ slug }: { slug: string }) {
             </ol>
           </section>
 
-          {/* Profesionales admitidos en este oficio */}
-          <section id="profesionales" className="px-5 lg:px-14 pt-10 pb-[30px] scroll-mt-4">
-            <div className="flex items-baseline justify-between pb-3.5">
-              <h2 className="text-[22px] font-bold tracking-[-0.02em]">Profesionales</h2>
-              <span className="m-label text-m-ash">Admitidos por I mendly</span>
-            </div>
-
-            {pros === null ? (
-              <div className="border-y border-m-ink" aria-busy="true" aria-label="Cargando profesionales">
-                {[0, 1].map(n => (
-                  <div key={n} className={`flex items-center gap-4 py-4 ${n ? 'border-t border-m-rule' : ''}`}>
-                    <span className="w-[76px] h-[94px] shrink-0 bg-m-tile animate-pulse" />
-                    <span className="flex-1 flex flex-col gap-2.5">
-                      <span className="h-4 w-2/3 bg-m-tile animate-pulse" />
-                      <span className="h-3 w-1/3 bg-m-tile animate-pulse" />
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : pros.length > 0 ? (
-              <ul className="border-y border-m-ink">
-                {pros.map((p, n) => {
-                  const initials = p.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
-                  return (
-                    <li key={p.id} className={n ? 'border-t border-m-rule' : ''}>
-                      <Link href={`/cliente/providers/${p.id}`} className="group flex items-center gap-4 py-4">
-                        <span className="relative w-[76px] h-[94px] shrink-0 bg-m-tile overflow-hidden flex items-center justify-center text-[20px] font-bold text-m-ash">
-                          {p.avatar ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={p.avatar} alt="" className="absolute inset-0 w-full h-full object-cover" />
-                          ) : initials}
-                        </span>
-                        <span className="flex-1 min-w-0 flex flex-col gap-1.5">
-                          <span className="text-[18px] font-bold truncate group-hover:text-m-ash">{p.name}</span>
-                          <span className="m-label text-m-ash">
-                            {p.reviews > 0 ? `${p.rating.toFixed(1)} · ${p.reviews} ${p.reviews === 1 ? 'reseña' : 'reseñas'}` : 'Nuevo en I mendly'}
-                          </span>
-                          {p.from > 0 && <span className="text-[14px] font-semibold tabular-nums">desde {formatMxn(p.from)}</span>}
-                        </span>
-                        <span className={`${BTN_ICON} group-hover:border-m-ink`} aria-hidden>
-                          <ChevronRight size={16} strokeWidth={1.8} />
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <div className="border-y border-m-ink py-7 flex flex-col gap-2">
-                <p className="text-[18px] font-bold">Estamos admitiendo a los primeros.</p>
-                <p className="text-[14.5px] leading-normal font-medium text-m-ash max-w-[440px]">
-                  Todavía no hay profesionales de {oficio.short.toLowerCase()} disponibles. Publica tu proyecto y lo verán en cuanto entren.
-                </p>
-              </div>
-            )}
-          </section>
-
           {/* Cierre */}
-          <section className="px-4 lg:px-14 pb-9 flex flex-col gap-2.5">
+          <section className="px-4 lg:px-14 pt-9 pb-9 flex flex-col gap-2.5">
             <Link href={proyectoHref} className={`${BTN_LINE} h-14 lg:self-start lg:px-10`}>
               Publicar un proyecto
             </Link>

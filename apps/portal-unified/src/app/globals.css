@@ -432,3 +432,35 @@ body {
 }
 .maison .v3-lift-shadow { filter: none; }
 .maison :focus-visible { outline: 2px solid var(--m-ink); outline-offset: 2px; }
+
+/* ── Recorrido de la sala (portada) ───────────────────────────
+   --mx/--my y --dx/--dy: punto del oficio en móvil y escritorio. */
+.m-camara, .m-escena, .m-punto { --x: var(--mx); --y: var(--my); }
+@media (min-width: 768px) {
+  .m-camara, .m-escena, .m-punto { --x: var(--dx); --y: var(--dy); }
+}
+/* La cámara se acerca al objeto: desplaza en vez de cambiar el origen, así
+   también se anima al pasar de un oficio a otro */
+.m-camara {
+  transform-origin: 0 0;
+  transform:
+    translate(calc(var(--x) * (1 - var(--zoom))), calc(var(--y) * (1 - var(--zoom))))
+    scale(var(--zoom));
+  transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.m-escena { transition: opacity 0.8s ease; }
+/* Oscurece el entorno y deja claro el objeto elegido */
+.m-foco {
+  background: radial-gradient(ellipse 42% 46% at var(--x) var(--y), transparent 45%, rgba(27, 26, 24, 0.9) 135%);
+  opacity: var(--sombra, 0);
+}
+.m-punto { left: var(--x); top: var(--y); transform: translate(-22px, -50%); }
+@keyframes m-onda {
+  from { transform: scale(1); opacity: 0.9; }
+  to   { transform: scale(2.6); opacity: 0; }
+}
+.m-onda { animation: m-onda 1.4s ease-out 2 both; }
+@media (prefers-reduced-motion: reduce) {
+  .m-camara { transition: none; }
+  .m-onda { animation: none; opacity: 0; }
+}
