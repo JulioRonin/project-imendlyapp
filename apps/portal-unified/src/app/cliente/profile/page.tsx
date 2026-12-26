@@ -175,7 +175,7 @@ function ClientProfilePage() {
       {/* ── Cabecera fotográfica ── */}
       <header className="v3-blur-in relative h-[260px] md:h-[300px] rounded-b-[2.75rem] overflow-hidden bg-ink">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/assets/provider_dashboard_hero.png" alt="" className="absolute inset-0 w-full h-full object-cover" />
+        <img src="/oficios/sala.jpg" alt="" className="absolute inset-0 w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-ink/70 via-ink/10 to-transparent" />
         <div className="relative max-w-3xl mx-auto px-6 pt-6 flex items-center justify-between">
           <button
@@ -280,7 +280,7 @@ function ClientProfilePage() {
                     <button
                       type="button"
                       onClick={handleSaveInfo}
-                      className="flex-1 h-14 rounded-full bg-primary text-ink text-[13px] font-bold v2-press hover:bg-primary-dark transition-colors"
+                      className="flex-1 h-14 rounded-full bg-primary text-on-primary text-[13px] font-bold v2-press hover:bg-primary-dark transition-colors"
                     >
                       {loading ? <Loader2 size={18} className="animate-spin mx-auto" /> : 'Guardar cambios'}
                     </button>
@@ -329,7 +329,7 @@ function ClientProfilePage() {
               <button
                 onClick={() => setIsAddingPayment(true)}
                 aria-label="Agregar método de pago"
-                className="w-10 h-10 rounded-full bg-primary-light text-primary-deep flex items-center justify-center v2-press hover:bg-primary hover:text-ink transition-colors"
+                className="w-10 h-10 rounded-full bg-primary-light text-primary-deep flex items-center justify-center v2-press hover:bg-primary hover:text-on-primary transition-colors"
               >
                 <Plus size={18} strokeWidth={2.5} />
               </button>
@@ -375,7 +375,7 @@ function ClientProfilePage() {
                       </button>
                       <button
                         type="submit"
-                        className="flex-1 h-14 rounded-full bg-primary text-ink text-[13px] font-bold v2-press hover:bg-primary-dark transition-colors"
+                        className="flex-1 h-14 rounded-full bg-primary text-on-primary text-[13px] font-bold v2-press hover:bg-primary-dark transition-colors"
                       >
                         Guardar cuenta
                       </button>
@@ -411,7 +411,7 @@ function ClientProfilePage() {
               <button
                 onClick={() => setIsAddingAddress(true)}
                 aria-label="Agregar dirección"
-                className="w-10 h-10 rounded-full bg-primary-light text-primary-deep flex items-center justify-center v2-press hover:bg-primary hover:text-ink transition-colors"
+                className="w-10 h-10 rounded-full bg-primary-light text-primary-deep flex items-center justify-center v2-press hover:bg-primary hover:text-on-primary transition-colors"
               >
                 <Plus size={18} strokeWidth={2.5} />
               </button>
@@ -501,7 +501,7 @@ function ClientProfilePage() {
                       </button>
                       <button
                         type="submit"
-                        className="flex-1 h-14 rounded-full bg-primary text-ink text-[13px] font-bold v2-press hover:bg-primary-dark transition-colors flex items-center justify-center"
+                        className="flex-1 h-14 rounded-full bg-primary text-on-primary text-[13px] font-bold v2-press hover:bg-primary-dark transition-colors flex items-center justify-center"
                       >
                         {loading ? <Loader2 size={18} className="animate-spin" /> : 'Guardar dirección'}
                       </button>
@@ -555,7 +555,7 @@ export default function ClientProfilePageGate() {
     <RequireSession
       title="Tu perfil I mendly"
       text="Inicia sesión para administrar tus datos, direcciones y preferencias."
-      image="/assets/provider_dashboard_hero.png"
+      image="/oficios/sala.jpg"
     >
       <ClientProfilePage />
     </RequireSession>

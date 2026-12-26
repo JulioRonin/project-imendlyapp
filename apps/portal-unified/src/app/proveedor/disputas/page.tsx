@@ -187,7 +187,7 @@ export default function DisputesPage() {
                         ].map((step, idx) => (
                           <div key={idx} className="relative z-10 flex flex-col items-center gap-2.5 w-20">
                             <span className={`w-6 h-6 rounded-full flex items-center justify-center ring-4 ring-linen transition-colors ${
-                              step.active ? 'bg-primary text-ink' : 'bg-sand'
+                              step.active ? 'bg-primary text-on-primary' : 'bg-sand'
                             }`}>
                               {step.active ? <CheckCircle2 size={13} /> : <span className="w-1.5 h-1.5 rounded-full bg-faint" />}
                             </span>
@@ -229,7 +229,7 @@ export default function DisputesPage() {
                         </div>
 
                         <div className="flex flex-col sm:flex-row items-stretch gap-3 pt-2">
-                          <button type="button" className="flex-1 h-14 rounded-full bg-primary hover:bg-primary-dark text-ink text-[13px] font-bold v2-press transition-colors">
+                          <button type="button" className="flex-1 h-14 rounded-full bg-primary hover:bg-primary-dark text-on-primary text-[13px] font-bold v2-press transition-colors">
                             Enviar evidencia
                           </button>
                           <button type="button" className="flex-1 h-14 rounded-full bg-sand text-ink text-[13px] font-bold v2-press">
@@ -327,7 +327,7 @@ export default function DisputesPage() {
                   <p className="mt-2 text-[13px] font-medium text-on-dark/60 leading-relaxed">
                     Conéctate con un agente verificado para resolver tu disputa de forma inmediata.
                   </p>
-                  <button type="button" className="mt-6 w-full h-12 rounded-full bg-primary hover:bg-primary-dark text-ink text-[13px] font-bold v2-press transition-colors">
+                  <button type="button" className="mt-6 w-full h-12 rounded-full bg-primary hover:bg-primary-dark text-on-primary text-[13px] font-bold v2-press transition-colors">
                     Iniciar chat
                   </button>
                 </div>

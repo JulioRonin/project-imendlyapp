@@ -47,8 +47,8 @@ export function OrderActions({ order, onChanged }: { order: any; onChanged: (pat
       onClick={() => run(action, confirmText)}
       disabled={busy !== null}
       className={`h-14 px-7 rounded-full text-[13px] font-bold flex items-center justify-center gap-2 v2-press disabled:opacity-60 ${
-        tone === 'primary' ? 'bg-primary text-ink hover:bg-primary-dark shadow-lg shadow-primary/25' :
-        tone === 'danger' ? 'text-error hover:bg-rose/15' : 'bg-white/10 text-white hover:bg-white/15'
+        tone === 'primary' ? 'bg-primary text-on-primary hover:bg-primary-dark shadow-lg shadow-primary/25' :
+        tone === 'danger' ? 'text-error hover:bg-rose/15' : 'border border-ink text-ink hover:bg-sand'
       }`}
     >
       {busy === action ? <Loader2 size={16} className="animate-spin" /> : label}
@@ -81,17 +81,17 @@ export function OrderActions({ order, onChanged }: { order: any; onChanged: (pat
       )}
 
       {order.status === 'pending' && (
-        <div className="relative overflow-hidden bg-ink rounded-[2rem] p-7 text-white">
-          <p className={`${EYEBROW} text-primary`}>Requiere tu confirmación</p>
+        <div className="bg-cream border border-ink rounded-[2rem] p-7 text-ink">
+          <p className={`${EYEBROW} text-muted`}>Requiere tu confirmación</p>
           {bookingUnpaid || depositPending ? (
-            <p className="mt-2 text-[14px] font-medium text-white/70">
+            <p className="mt-2 text-[14px] font-medium text-muted">
               <Clock size={14} className="inline mr-1.5 -mt-0.5" />
               Esperando el pago del cliente. Podrás aceptar en cuanto se confirme.
             </p>
           ) : (
             <>
               <h4 className="mt-2 text-[21px] font-semibold tracking-tight">El cliente ya pagó. ¿Aceptas el trabajo?</h4>
-              <p className="mt-2 text-[13.5px] font-medium text-white/60">Revisa fecha y dirección. Si rechazas, le devolvemos todo al cliente.</p>
+              <p className="mt-2 text-[13.5px] font-medium text-muted">Revisa fecha y dirección. Si rechazas, le devolvemos todo al cliente.</p>
               <div className="mt-6 flex flex-col sm:flex-row gap-3">
                 <Btn action="aceptar" label="Aceptar servicio" />
                 <Btn action="rechazar" label="No puedo tomarlo" tone="ghost" confirmText="¿Rechazar este trabajo? Se reembolsará al cliente." />
@@ -254,7 +254,7 @@ function QuoteForm({ order, onChanged }: { order: any; onChanged: (patch: Record
 
       <button
         type="button" onClick={send} disabled={!!missing || busy}
-        className="w-full h-14 rounded-full bg-primary text-ink text-[13px] font-bold flex items-center justify-center gap-2 v2-press disabled:opacity-50"
+        className="w-full h-14 rounded-full bg-primary text-on-primary text-[13px] font-bold flex items-center justify-center gap-2 v2-press disabled:opacity-50"
       >
         {busy ? <Loader2 size={16} className="animate-spin" /> : order.price_status === 'quoted' ? 'Enviar precio corregido' : 'Enviar precio al cliente'}
       </button>

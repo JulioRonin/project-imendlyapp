@@ -7,13 +7,9 @@ import { useOnboarding, fileCount, isCurp } from './OnboardingContext';
 import { WizardFooter } from './WizardParts';
 import { LegalConsent } from '@/components/legal/LegalConsent';
 import { LEGAL_LINKS } from '@/lib/legal';
+import { especialidadLabel } from '@/lib/oficios';
 
 const EYEBROW = 'text-[10px] font-bold uppercase tracking-[0.18em]';
-
-const SPECIALTY: Record<string, string> = {
-  elec: 'Electricidad', plom: 'Plomería', pint: 'Pintura', clim: 'Climas/AC',
-  limp: 'Limpieza', alba: 'Albañilería', carp: 'Carpintería', fumi: 'Fumigación',
-};
 
 const REQUIRED_FILES = ['profile_photo', 'ine_front', 'ine_back', 'selfie_ine', 'antecedentes', 'domicilio'] as const;
 
@@ -64,7 +60,7 @@ export const Step7Review: React.FC<{ onNext: () => void; onBack: () => void }> =
     {
       icon: <Wrench size={18} />,
       label: 'Especialidad',
-      value: data.main_specialty === 'otro' ? data.other_specialty_name : SPECIALTY[data.main_specialty || ''] || 'Sin especialidad',
+      value: especialidadLabel(data.main_specialty, data.other_specialty_name),
       hint: data.main_specialty === 'otro'
         ? 'Especialidad propia'
         : `${data.sub_services?.length || 0} servicio(s) · ${data.availability?.useGeofence ? 'radio libre de 10 km' : `${data.zones?.length || 0} zona(s)`}`,

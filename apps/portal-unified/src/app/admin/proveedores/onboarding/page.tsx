@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
+import { especialidadLabel } from '@/lib/oficios';
 import {
   TrendingUp,
   ArrowLeft,
@@ -199,7 +200,7 @@ export default function OnboardingPage() {
                             <p className="text-[11.5px] font-medium text-faint tabular-nums">ID {p.id?.slice(0, 8)}</p>
                           </div>
                         </div>
-                        <span className="text-[13px] font-medium text-muted capitalize">{p.main_specialty === 'otro' ? p.other_specialty_name : p.main_specialty}</span>
+                        <span className="text-[13px] font-medium text-muted">{especialidadLabel(p.main_specialty, p.other_specialty_name)}</span>
                         <div>
                           <span className={`inline-flex items-center h-7 px-3 rounded-full text-[11px] font-semibold ${stage?.pill || 'bg-sand text-muted'}`}>
                             {stage?.label || p.status}
@@ -263,7 +264,7 @@ export default function OnboardingPage() {
                   <div className="space-y-1">
                     {Object.entries(
                       candidates.reduce((acc: any, curr: any) => {
-                        const spec = curr.main_specialty === 'otro' ? curr.other_specialty_name : curr.main_specialty;
+                        const spec = especialidadLabel(curr.main_specialty, curr.other_specialty_name);
                         acc[spec] = (acc[spec] || 0) + 1;
                         return acc;
                       }, {})

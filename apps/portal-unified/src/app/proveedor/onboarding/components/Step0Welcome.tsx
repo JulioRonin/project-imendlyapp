@@ -49,7 +49,7 @@ export const Step0Welcome: React.FC<{ onNext: () => void; onBack: () => void }> 
           <button
             type="button"
             onClick={onNext}
-            className="v2-rise v2-d4 mt-6 w-full h-14 rounded-full bg-primary hover:bg-primary-dark text-ink text-[13px] font-bold flex items-center justify-center gap-2 v2-press transition-colors shadow-lg shadow-primary/25"
+            className="v2-rise v2-d4 mt-6 w-full h-14 rounded-full bg-primary hover:bg-primary-dark text-on-primary text-[13px] font-bold flex items-center justify-center gap-2 v2-press transition-colors shadow-lg shadow-primary/25"
           >
             Comenzar mi aplicación <ArrowUpRight size={17} />
           </button>

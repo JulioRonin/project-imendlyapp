@@ -1777,3 +1777,284 @@ ALTER TABLE public.legal_acceptances ADD CONSTRAINT legal_acceptances_document_c
     'declaracion_veracidad',
     'mandato_cobro'
   ));
+
+-- ════════════════════════════════════════════════════════════
+-- >>> 15_oficios_de_lanzamiento.sql
+-- ════════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════
+-- 15 · Oficios de lanzamiento
+--
+-- El alta de profesionales ofrece ahora cinco oficios: limpieza, climas,
+-- electricidad, carpintería e interiores. "Interiores" es nuevo (código
+-- 'inte') y agrupa pintura, tablaroca y pisos.
+--
+-- Esta migración solo actualiza la función que, al aprobar una solicitud,
+-- traduce el código de especialidad a providers.category. No modifica
+-- datos: los códigos anteriores (plom, pint, alba, fumi) siguen
+-- funcionando para las solicitudes que ya existen.
+--
+-- Se puede correr más de una vez.
+-- ═══════════════════════════════════════════════════════════════
+
+CREATE OR REPLACE FUNCTION public.activate_provider_on_approval()
+RETURNS TRIGGER AS $$
+DECLARE
+  v_category TEXT;
+BEGIN
+  IF NEW.status = 'active' AND OLD.status IS DISTINCT FROM 'active' AND NEW.user_id IS NOT NULL THEN
+    v_category := CASE NEW.main_specialty
+      -- Oficios de lanzamiento (mismo mapeo que src/lib/oficios.ts)
+      WHEN 'limp' THEN 'Limpieza'
+      WHEN 'clim' THEN 'Climas/AC'
+      WHEN 'elec' THEN 'Electricidad'
+      WHEN 'carp' THEN 'Carpintería'
+      WHEN 'inte' THEN 'Interiores'
+      -- Códigos de solicitudes anteriores
+      WHEN 'plom' THEN 'Plomería'
+      WHEN 'pint' THEN 'Pintura'
+      WHEN 'alba' THEN 'Albañilería'
+      WHEN 'fumi' THEN 'Fumigación'
+      WHEN 'otro' THEN COALESCE(NULLIF(NEW.other_specialty_name, ''), 'Otro')
+      ELSE COALESCE(NEW.main_specialty, 'General')
+    END;
+
+    INSERT INTO public.providers (id, category) VALUES (NEW.user_id, v_category)
+    ON CONFLICT (id) DO NOTHING;
+
+    UPDATE public.providers SET
+      account_status = 'active',
+      is_verified    = TRUE,
+      category       = v_category,
+      categories     = ARRAY[v_category],
+      zones          = COALESCE(NEW.zones, zones)
+    WHERE id = NEW.user_id;
+  END IF;
+
+  -- Si una solicitud aprobada se revierte, el profesional deja de estar visible
+  IF OLD.status = 'active' AND NEW.status IS DISTINCT FROM 'active' AND NEW.user_id IS NOT NULL THEN
+    UPDATE public.providers SET account_status = 'pending', is_verified = FALSE
+    WHERE id = NEW.user_id;
+  END IF;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- ════════════════════════════════════════════════════════════
+-- >>> 16_privacidad_y_solicitudes.sql
+-- ════════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════
+-- 16 · Privacidad de datos y solicitudes de clientes
+--
+--  1. Teléfonos: hasta hoy cualquiera, incluso sin cuenta, podía leer los
+--     datos de todos los usuarios. Ahora cada quien ve lo suyo, los
+--     profesionales siguen siendo públicos (sin teléfono para quien no
+--     tiene sesión) y cliente y profesional se ven entre sí solo cuando
+--     comparten una orden.
+--  2. CLABE y banco salen de la tabla pública de profesionales a una tabla
+--     que solo ven su dueño y administración.
+--  3. Un cliente ya no puede publicar su proyecto saltándose la revisión.
+--  4. Al aprobar a un profesional se copia el horario que dio en su alta:
+--     sin él, nadie podía agendarlo.
+--
+-- Se puede correr más de una vez. No borra datos: los bancarios se copian
+-- antes de limpiarlos de la tabla pública.
+-- ═══════════════════════════════════════════════════════════════
+
+-- ── 1. Usuarios ───────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION public.comparte_orden(p_user UUID)
+RETURNS BOOLEAN AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.orders
+    WHERE (client_id = auth.uid() AND provider_id = p_user)
+       OR (provider_id = auth.uid() AND client_id = p_user)
+  );
+$$ LANGUAGE sql SECURITY DEFINER STABLE SET search_path = public;
+
+DROP POLICY IF EXISTS "users_select" ON public.users;
+CREATE POLICY "users_select" ON public.users FOR SELECT USING (
+  id = auth.uid()
+  OR role = 'provider'
+  OR public.is_admin()
+  OR public.comparte_orden(id)
+);
+
+-- Sin sesión solo se leen nombre, foto y rol (nunca el teléfono)
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    REVOKE SELECT ON public.users FROM anon;
+    GRANT SELECT (id, role, full_name, avatar_url, created_at) ON public.users TO anon;
+  END IF;
+END $$;
+
+-- ── 2. Datos bancarios ────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS public.provider_bank_data (
+  provider_id UUID PRIMARY KEY REFERENCES public.providers(id) ON DELETE CASCADE,
+  clabe_account TEXT,
+  bank_name TEXT,
+  secondary_clabe TEXT,
+  secondary_bank_name TEXT,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+ALTER TABLE public.provider_bank_data ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "bank_own_or_admin" ON public.provider_bank_data;
+CREATE POLICY "bank_own_or_admin" ON public.provider_bank_data FOR ALL
+  USING (provider_id = auth.uid() OR public.is_admin())
+  WITH CHECK (provider_id = auth.uid() OR public.is_admin());
+
+INSERT INTO public.provider_bank_data (provider_id, clabe_account, bank_name, secondary_clabe, secondary_bank_name)
+SELECT id, clabe_account, bank_name, secondary_clabe, secondary_bank_name
+FROM public.providers
+WHERE COALESCE(clabe_account, bank_name, secondary_clabe, secondary_bank_name) IS NOT NULL
+ON CONFLICT (provider_id) DO NOTHING;
+
+UPDATE public.providers p
+SET clabe_account = NULL, bank_name = NULL, secondary_clabe = NULL, secondary_bank_name = NULL
+WHERE COALESCE(clabe_account, bank_name, secondary_clabe, secondary_bank_name) IS NOT NULL
+  AND EXISTS (SELECT 1 FROM public.provider_bank_data b WHERE b.provider_id = p.id);
+
+-- ── 3. La revisión de proyectos no se puede saltar ────────────
+CREATE OR REPLACE FUNCTION public.protect_project_review()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF public.is_privileged() THEN RETURN NEW; END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    NEW.status := 'pending_review';
+    NEW.moderation_note := NULL;
+    NEW.accepted_offer_id := NULL;
+    NEW.order_id := NULL;
+    RETURN NEW;
+  END IF;
+
+  IF NEW.accepted_offer_id IS DISTINCT FROM OLD.accepted_offer_id
+  OR NEW.order_id IS DISTINCT FROM OLD.order_id
+  OR NEW.client_id IS DISTINCT FROM OLD.client_id THEN
+    RAISE EXCEPTION 'Ese cambio solo lo hace I mendly';
+  END IF;
+  -- El dueño puede cancelar, o corregir y volver a mandar a revisión
+  IF NEW.status IS DISTINCT FROM OLD.status
+  AND NOT (NEW.status = 'cancelled' AND OLD.status IN ('pending_review', 'open', 'rejected'))
+  AND NOT (NEW.status = 'pending_review' AND OLD.status IN ('rejected', 'open')) THEN
+    RAISE EXCEPTION 'El estado del proyecto lo cambia I mendly';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+DROP TRIGGER IF EXISTS trg_protect_project_review ON public.projects;
+CREATE TRIGGER trg_protect_project_review BEFORE INSERT OR UPDATE ON public.projects
+  FOR EACH ROW EXECUTE FUNCTION public.protect_project_review();
+
+-- ── 4. Horario del profesional al aprobarlo ───────────────────
+-- availability = { days: ['L','M','X','J','V','S','D'], startTime, endTime }
+CREATE OR REPLACE FUNCTION public.copy_availability_on_approval()
+RETURNS TRIGGER AS $$
+DECLARE
+  v_ini TIME;
+  v_fin TIME;
+BEGIN
+  IF NEW.status = 'active' AND OLD.status IS DISTINCT FROM 'active' AND NEW.user_id IS NOT NULL
+  AND EXISTS (SELECT 1 FROM public.providers WHERE id = NEW.user_id)
+  AND NOT EXISTS (SELECT 1 FROM public.provider_availability WHERE provider_id = NEW.user_id) THEN
+    BEGIN
+      v_ini := COALESCE(NULLIF(NEW.availability->>'startTime', ''), '09:00')::TIME;
+      v_fin := COALESCE(NULLIF(NEW.availability->>'endTime', ''), '18:00')::TIME;
+    EXCEPTION WHEN OTHERS THEN
+      v_ini := '09:00'; v_fin := '18:00';
+    END;
+    INSERT INTO public.provider_availability (provider_id, day_of_week, start_time, end_time)
+    SELECT NEW.user_id, d.n, v_ini, v_fin
+    FROM (VALUES ('D', 0), ('L', 1), ('M', 2), ('X', 3), ('J', 4), ('V', 5), ('S', 6)) AS d(letra, n)
+    WHERE CASE
+      WHEN jsonb_typeof(NEW.availability->'days') = 'array' AND jsonb_array_length(NEW.availability->'days') > 0
+        THEN (NEW.availability->'days') ? d.letra
+      ELSE d.n BETWEEN 1 AND 5
+    END
+    ON CONFLICT (provider_id, day_of_week) DO NOTHING;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+-- El nombre va después de trg_activate_…: Postgres los corre por orden
+-- alfabético y el profesional debe existir antes de copiar su horario
+DROP TRIGGER IF EXISTS trg_copy_availability_on_approval ON public.onboarding_applications;
+CREATE TRIGGER trg_copy_availability_on_approval
+  AFTER UPDATE OF status ON public.onboarding_applications
+  FOR EACH ROW EXECUTE FUNCTION public.copy_availability_on_approval();
+
+-- ════════════════════════════════════════════════════════════
+-- >>> 17_perfil_del_profesional.sql
+-- ════════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════
+-- 17 · Perfil del profesional
+--
+--  1. Marca propia: nombre comercial, frase y logo, aparte del nombre legal.
+--  2. Servicios con descripción, y servicios que se cotizan en visita.
+--  3. Lugar para las fotos de trabajos (bucket "portfolio").
+--  4. Un profesional edita su perfil, pero no se admite a sí mismo: oficio,
+--     certificación, estado, insignia, nivel y calificación solo los
+--     cambia I mendly. También al crear la fila, que antes no se revisaba.
+--
+-- Se puede correr más de una vez. No borra datos.
+-- ═══════════════════════════════════════════════════════════════
+
+ALTER TABLE public.providers
+  ADD COLUMN IF NOT EXISTS business_name TEXT,
+  ADD COLUMN IF NOT EXISTS tagline TEXT,
+  ADD COLUMN IF NOT EXISTS logo_url TEXT;
+
+ALTER TABLE public.provider_services
+  ADD COLUMN IF NOT EXISTS description TEXT,
+  ADD COLUMN IF NOT EXISTS is_quote BOOLEAN NOT NULL DEFAULT false;
+
+DO $$ BEGIN
+  ALTER TABLE public.providers ADD CONSTRAINT providers_brand_length CHECK (
+    char_length(COALESCE(business_name, '')) <= 60 AND char_length(COALESCE(tagline, '')) <= 60
+  );
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('portfolio', 'portfolio', true, 10485760, ARRAY['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
+ON CONFLICT (id) DO NOTHING;
+DROP POLICY IF EXISTS "Public read portfolio" ON storage.objects;
+CREATE POLICY "Public read portfolio" ON storage.objects FOR SELECT USING (bucket_id = 'portfolio');
+
+CREATE OR REPLACE FUNCTION public.protect_provider_fields()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF public.is_privileged() THEN RETURN NEW; END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    -- Quien crea su propia fila siempre empieza sin admitir
+    NEW.is_verified := FALSE;
+    NEW.account_status := 'pending';
+    NEW.rating := 0;
+    NEW.reviews_count := 0;
+    NEW.is_top := FALSE;
+    NEW.tier := 'verificado';
+    NEW.stripe_account_id := NULL;
+    NEW.stripe_details_submitted := FALSE;
+    NEW.stripe_payouts_enabled := FALSE;
+    NEW.stripe_charges_enabled := FALSE;
+    RETURN NEW;
+  END IF;
+
+  IF NEW.is_verified     IS DISTINCT FROM OLD.is_verified
+  OR NEW.account_status  IS DISTINCT FROM OLD.account_status
+  OR NEW.rating          IS DISTINCT FROM OLD.rating
+  OR NEW.reviews_count   IS DISTINCT FROM OLD.reviews_count
+  OR NEW.is_top          IS DISTINCT FROM OLD.is_top
+  OR NEW.category        IS DISTINCT FROM OLD.category
+  OR NEW.categories      IS DISTINCT FROM OLD.categories THEN
+    RAISE EXCEPTION 'Solo el equipo I mendly puede cambiar oficio, certificación, estado o métricas';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+DROP TRIGGER IF EXISTS trg_protect_provider_fields ON public.providers;
+CREATE TRIGGER trg_protect_provider_fields BEFORE INSERT OR UPDATE ON public.providers
+  FOR EACH ROW EXECUTE FUNCTION public.protect_provider_fields();

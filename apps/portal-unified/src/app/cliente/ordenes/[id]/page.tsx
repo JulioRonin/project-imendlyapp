@@ -2,7 +2,7 @@
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Avatar } from '@i-mendly/shared/components/Avatar';
-import { ArrowLeft, MapPin, MessageCircle, XCircle, ShieldCheck, Smartphone, Loader2, CircleCheck, Clock, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, MapPin, XCircle, ShieldCheck, Loader2, CircleCheck, Clock, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect , Suspense} from 'react';
 import { supabase } from '../../../../lib/supabase';
@@ -14,6 +14,9 @@ import { PLAN, formatMxn } from '@/lib/pricing';
 import { LEGAL_LINKS } from '@/lib/legal';
 import { PriceBreakdown } from '@/components/payments/PriceBreakdown';
 import { StripePay } from '@/components/payments/StripePay';
+import { marcaDe } from '@/lib/marca';
+import { DatosVisita } from '@/components/client/DatosVisita';
+import { ContactoOrden } from '@/components/ContactoOrden';
 
 /** ¿Qué le toca pagar al cliente ahora? */
 function paymentDue(o: any): { kind: 'full' | 'deposit' | 'balance'; amount: number } | null {
@@ -33,8 +36,8 @@ function paymentLabel(o: any): { label: string; cls: string } {
   if (o.payment_status === 'due_on_delivery') return { label: 'Pagas al terminar', cls: 'bg-primary-light text-primary-deep' };
   if (o.payment_status === 'not_required') return { label: 'Sin costo', cls: 'bg-sand text-muted' };
   if (o.price_status === 'pending_quote') return { label: 'Por cotizar', cls: 'bg-sand text-muted' };
-  if (o.price_status === 'quoted') return { label: 'Precio por aprobar', cls: 'bg-primary text-ink' };
-  return { label: 'Pago pendiente', cls: 'bg-primary text-ink' };
+  if (o.price_status === 'quoted') return { label: 'Precio por aprobar', cls: 'bg-primary text-on-primary' };
+  return { label: 'Pago pendiente', cls: 'bg-primary text-on-primary' };
 }
 
 const CANCEL_REASONS = [
@@ -169,7 +172,7 @@ function OrderDetailsPage() {
       <p className="text-[14px] font-medium text-muted mb-8">El enlace es inválido o la orden ya no existe.</p>
       <Link
         href="/cliente"
-        className="h-14 px-8 inline-flex items-center rounded-full bg-primary text-ink text-[13px] font-bold v2-press hover:bg-primary-dark transition-colors"
+        className="h-14 px-8 inline-flex items-center rounded-full bg-primary text-on-primary text-[13px] font-bold v2-press hover:bg-primary-dark transition-colors"
       >
         Volver al inicio
       </Link>
@@ -178,6 +181,7 @@ function OrderDetailsPage() {
 
   const provider = order.providers;
   const providerUser = provider.users;
+  const marca = marcaDe(provider);
   const serviceName = order.service_requested;
   const total = formatMxn(Number(order.total_amount));
   const due = paymentDue(order);
@@ -227,7 +231,7 @@ function OrderDetailsPage() {
           <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-primary/20 blur-3xl pointer-events-none" />
           <div className="relative flex items-end justify-between gap-6">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary mb-3">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary-on-dark mb-3">
                 Monto del servicio
               </p>
               <p className="text-[44px] md:text-[52px] font-bold tracking-tight leading-none tabular-nums">
@@ -344,7 +348,7 @@ function OrderDetailsPage() {
               <button
                 onClick={() => act('confirmar')}
                 disabled={busy !== null}
-                className="w-full h-14 rounded-full bg-primary text-ink text-[13px] font-bold flex items-center justify-center gap-2 v2-press disabled:opacity-60"
+                className="w-full h-14 rounded-full bg-primary text-on-primary text-[13px] font-bold flex items-center justify-center gap-2 v2-press disabled:opacity-60"
               >
                 {busy === 'confirmar' ? <Loader2 size={16} className="animate-spin" /> : <><CircleCheck size={16} /> El trabajo quedó bien, confirmar entrega</>}
               </button>
@@ -400,7 +404,7 @@ function OrderDetailsPage() {
                         {stage.label}
                       </h4>
                       {stage.active && !stage.done && (
-                        <span className="inline-flex items-center h-6 px-2.5 rounded-full bg-primary text-ink text-[10px] font-bold">
+                        <span className="inline-flex items-center h-6 px-2.5 rounded-full bg-primary text-on-primary text-[10px] font-bold">
                           Actual
                         </span>
                       )}
@@ -429,21 +433,23 @@ function OrderDetailsPage() {
           </div>
         </section>
 
+        <DatosVisita order={order} onSaved={() => setReloadKey(k => k + 1)} />
+
         <div className="grid lg:grid-cols-2 gap-6">
           {/* ── Tu profesional ── */}
           <Reveal>
             <section className="bg-cream rounded-[2.25rem] p-7 md:p-8 v2-shadow-soft space-y-7 h-full">
               <div className="flex items-center gap-5">
                 <Avatar
-                  src={providerUser.avatar_url}
-                  name={providerUser.full_name}
+                  src={marca.logo ?? undefined}
+                  name={marca.name}
                   className="w-20 h-20 text-xl ring-4 ring-primary-light"
                 />
                 <div className="flex-1 min-w-0">
                   <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary-deep mb-1">Tu profesional</p>
                   <div className="flex items-center gap-2.5">
                     <h3 className="text-[19px] font-semibold tracking-tight text-ink truncate">
-                      {providerUser.full_name}
+                      {marca.name}
                     </h3>
                     {provider.is_top && (
                       <span className="w-6 h-6 shrink-0 bg-ink rounded-full flex items-center justify-center text-[10px] text-on-dark font-bold italic">
@@ -459,14 +465,7 @@ function OrderDetailsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <button className="h-14 rounded-full bg-primary text-ink text-[13px] font-bold flex items-center justify-center gap-2.5 v2-press hover:bg-primary-dark transition-colors">
-                  <MessageCircle size={16} /> Abrir chat
-                </button>
-                <button className="h-14 rounded-full bg-cream border border-line text-ink text-[13px] font-semibold flex items-center justify-center gap-2.5 v2-press hover:bg-sand transition-colors">
-                  <Smartphone size={16} /> Llamar
-                </button>
-              </div>
+              <ContactoOrden order={order} phone={providerUser.phone} nombre={marca.name} />
 
               {canCancel && (
                 <button

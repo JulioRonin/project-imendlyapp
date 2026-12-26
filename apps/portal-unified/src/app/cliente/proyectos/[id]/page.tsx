@@ -11,6 +11,7 @@ import { apiPost } from '@/lib/api';
 import { quote } from '@/lib/pricing';
 import { supabase } from '../../../../lib/supabase';
 import { PROJECT_STATUS_LABELS, timingLabel, timeAgo, formatMXN } from '../../../../lib/tablero';
+import { marcaDe } from '@/lib/marca';
 import { ClientNav } from '@/components/client/ClientNav';
 import { RatingPill } from '@/components/client/ui';
 import { RequireSession } from '@/components/auth/RequireSession';
@@ -54,7 +55,7 @@ function ProyectoDetallePage() {
         .select(`
           id, offer_type, amount, amount_max, message, estimated_days,
           includes_materials, deposit_percent, status, created_at, provider_id,
-          providers ( rating, reviews_count, is_verified, category, users ( full_name, avatar_url ) )
+          providers ( *, users ( full_name, avatar_url ) )
         `)
         .eq('project_id', projectId)
         .neq('status', 'withdrawn')
@@ -76,7 +77,7 @@ function ProyectoDetallePage() {
   useEffect(() => { fetchAll(); }, [projectId]);
 
   const acceptOffer = async (offer: any) => {
-    if (!confirm(`¿Aceptar la oferta de ${offer.providers?.users?.full_name || 'este proveedor'}? Se compartirán sus datos de contacto contigo y las demás ofertas se cerrarán.`)) return;
+    if (!confirm(`¿Aceptar la oferta de ${marcaDe(offer.providers).name}? Se compartirán sus datos de contacto contigo y las demás ofertas se cerrarán.`)) return;
     setAccepting(offer.id);
     setError(null);
     try {
@@ -116,7 +117,7 @@ function ProyectoDetallePage() {
         </div>
         <Link
           href="/cliente/proyectos"
-          className="v2-rise v2-d2 h-14 px-8 rounded-full bg-primary text-ink text-[13px] font-bold flex items-center justify-center v2-press hover:bg-primary-dark transition-colors"
+          className="v2-rise v2-d2 h-14 px-8 rounded-full bg-primary text-on-primary text-[13px] font-bold flex items-center justify-center v2-press hover:bg-primary-dark transition-colors"
         >
           Volver a mis proyectos
         </Link>
@@ -240,7 +241,7 @@ function ProyectoDetallePage() {
 
         {offers.map((offer, i) => {
           const prov = offer.providers;
-          const name = prov?.users?.full_name || 'Proveedor';
+          const { name } = marcaDe(prov);
           const isAccepted = offer.status === 'accepted';
           const isDeclined = offer.status === 'declined';
           return (
@@ -378,7 +379,7 @@ export default function ProyectoDetallePageGate() {
     <RequireSession
       title="Este proyecto es privado"
       text="Inicia sesión con la cuenta que lo publicó para ver sus ofertas."
-      image="/assets/carpentry.png"
+      image="/oficios/interiores.jpg"
     >
       <ProyectoDetallePage />
     </RequireSession>

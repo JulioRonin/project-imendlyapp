@@ -9,6 +9,8 @@ import { supabase } from '@/lib/supabase';
 import { apiPost } from '@/lib/api';
 import { PLAN, quote, isTier, formatMxn, type Quote } from '@/lib/pricing';
 import { LEGAL_LINKS } from '@/lib/legal';
+import { hora12 } from '@/lib/agenda';
+import { marcaDe } from '@/lib/marca';
 import { RequireSession } from '@/components/auth/RequireSession';
 import { PriceBreakdown } from '@/components/payments/PriceBreakdown';
 import { StripePay, type PayResult } from '@/components/payments/StripePay';
@@ -35,18 +37,18 @@ function CheckoutPage() {
 
   // Servicios elegidos en el perfil. El total de la URL se ignora: el precio
   // lo calcula el servidor con los precios publicados del profesional.
-  const { services, customText } = useMemo(() => {
-    const raw = (params.get('services') || '').split(',').map(s => s.trim()).filter(Boolean);
-    const custom = raw.find(s => s.startsWith('(Custom:'));
-    return {
-      services: raw.filter(s => !s.startsWith('(Custom:')),
-      customText: custom ? custom.replace(/^\(Custom:\s*/, '').replace(/\)$/, '') : '',
-    };
-  }, [params]);
+  const { services, customText } = useMemo(
+    () => ({ services: params.getAll('s').filter(Boolean), customText: params.get('nota') || '' }),
+    [params],
+  );
+  const direccionElegida = params.get('direccion');
+
+  const hhmm = to24h(time);
 
   const [provider, setProvider] = useState<any>(null);
   const [addresses, setAddresses] = useState<any[]>([]);
   const [addressId, setAddressId] = useState<string | null>(null);
+  const [nueva, setNueva] = useState({ street: '', cp: '' });
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +60,7 @@ function CheckoutPage() {
       if (providerId) {
         const { data } = await supabase
           .from('providers')
-          .select('id, tier, categories, users(full_name, avatar_url), provider_services(name, price)')
+          .select('*, users(full_name, avatar_url), provider_services(name, price)')
           .eq('id', providerId)
           .single();
         if (data) setProvider(data);
@@ -66,11 +68,11 @@ function CheckoutPage() {
       if (user) {
         const { data: addr } = await supabase.from('user_addresses').select('*').eq('user_id', user.id);
         setAddresses(addr || []);
-        if (addr?.length) setAddressId(addr[0].id);
+        if (addr?.length) setAddressId(addr.find(a => a.id === direccionElegida)?.id ?? addr[0].id);
       }
       setLoading(false);
     })();
-  }, [providerId]);
+  }, [providerId, direccionElegida]);
 
   // Vista previa con los precios publicados (el servidor recalcula al reservar)
   const preview = useMemo(() => {
@@ -84,10 +86,21 @@ function CheckoutPage() {
     setCreating(true);
     setError(null);
     try {
-      const hhmm = to24h(time);
       const scheduledAt = date && hhmm ? new Date(`${date}T${hhmm}:00`).toISOString() : undefined;
+      let direccion = addressId;
+      if (!direccion) {
+        if (nueva.street.trim().length < 5 || nueva.cp.length !== 5) throw new Error('Agrega la dirección y el código postal.');
+        const { data: { user } } = await supabase.auth.getUser();
+        const { data, error: dirError } = await supabase.from('user_addresses').insert({
+          user_id: user?.id, title: 'Casa', street: nueva.street.trim(), city: 'Ciudad Juárez', state: 'Chihuahua', cp: nueva.cp, is_default: true,
+        }).select('*').single();
+        if (dirError) throw new Error('No pudimos guardar tu dirección. Intenta de nuevo.');
+        setAddresses([data]);
+        setAddressId(data.id);
+        direccion = data.id;
+      }
       const res = await apiPost<{ orderId: string; clientSecret: string; quote: Quote }>('/api/reservas', {
-        providerId, services, customText, scheduledAt, addressId,
+        providerId, services, customText, scheduledAt, addressId: direccion,
       });
       setPayment(res);
     } catch (e: any) {
@@ -109,14 +122,14 @@ function CheckoutPage() {
         <div className="text-center px-8">
           <h1 className="text-[22px] font-semibold tracking-tight text-ink mb-3">Servicio no encontrado</h1>
           <p className="text-[14px] font-medium text-muted mb-8 max-w-xs mx-auto">El enlace es inválido o el profesional ya no está disponible.</p>
-          <button onClick={() => router.push('/cliente')} className="h-14 px-8 rounded-full bg-primary text-ink text-[13px] font-bold v2-press">Ir al inicio</button>
+          <button onClick={() => router.push('/cliente')} className="h-14 px-8 rounded-full bg-primary text-on-primary text-[13px] font-bold v2-press">Ir al inicio</button>
         </div>
       </div>
     );
   }
 
   const q = payment?.quote ?? preview.q;
-  const name = provider.users?.full_name || 'Profesional';
+  const { name, logo } = marcaDe(provider);
 
   return (
     <main className="min-h-screen bg-linen pb-12">
@@ -139,13 +152,13 @@ function CheckoutPage() {
       <div className="max-w-md mx-auto px-6 mt-2 space-y-5">
         <section className="v2-rise v2-d1 bg-cream rounded-[2.25rem] v2-shadow-soft p-6">
           <div className="flex items-center gap-3.5 mb-5">
-            <Avatar src={provider.users?.avatar_url} name={name} size="md" />
+            <Avatar src={logo ?? undefined} name={name} size="md" />
             <div className="min-w-0">
               <h3 className="text-[15px] font-semibold tracking-tight text-ink truncate">{name}</h3>
               <p className="text-[12px] font-medium text-muted">
                 {provider.categories?.[0] || 'Servicio'}
                 {date ? ` · ${new Date(`${date}T12:00:00`).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' })}` : ''}
-                {time ? ` · ${time}` : ''}
+                {hhmm ? ` · ${hora12(hhmm)}` : ''}
               </p>
             </div>
           </div>
@@ -165,6 +178,15 @@ function CheckoutPage() {
           </div>
           <PriceBreakdown subtotal={q.subtotal} clientFee={q.clientFee} total={q.total} />
         </section>
+
+        {!payment && addresses.length === 0 && (
+          <section className="v2-rise v2-d2 bg-cream rounded-[2.25rem] v2-shadow-soft p-6 space-y-3">
+            <label htmlFor="co-dir" className="block text-[15px] font-bold text-ink">¿A qué dirección va tu profesional?</label>
+            <input id="co-dir" autoComplete="street-address" value={nueva.street} onChange={e => setNueva({ ...nueva, street: e.target.value })} placeholder="Calle, número y colonia" className="w-full h-13 px-4 py-3.5 bg-sand text-[15px] font-medium text-ink outline-none" />
+            <input aria-label="Código postal" inputMode="numeric" autoComplete="postal-code" value={nueva.cp} onChange={e => setNueva({ ...nueva, cp: e.target.value.replace(/\D/g, '').slice(0, 5) })} placeholder="Código postal" className="w-full h-13 px-4 py-3.5 bg-sand text-[15px] font-medium text-ink outline-none" />
+            <p className="text-[12.5px] font-medium text-muted">Ciudad Juárez, Chihuahua</p>
+          </section>
+        )}
 
         {!payment && addresses.length > 0 && (
           <section className="v2-rise v2-d2 bg-cream rounded-[2.25rem] v2-shadow-soft p-6">
@@ -209,7 +231,7 @@ function CheckoutPage() {
             <button
               onClick={startPayment}
               disabled={creating}
-              className="w-full h-14 rounded-full bg-primary text-ink text-[13px] font-bold flex items-center justify-center gap-2 v2-press hover:bg-primary-dark disabled:opacity-60"
+              className="w-full h-14 rounded-full bg-primary text-on-primary text-[13px] font-bold flex items-center justify-center gap-2 v2-press hover:bg-primary-dark disabled:opacity-60"
             >
               {creating ? <Loader2 size={16} className="animate-spin" /> : <>Continuar al pago <ArrowRight size={16} /></>}
             </button>

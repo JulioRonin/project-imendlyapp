@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Urbanist } from "next/font/google";
 import "./globals.css";
 
@@ -21,6 +21,19 @@ const urbanist = Urbanist({
 export const metadata: Metadata = {
   title: "I mendly",
   description: "Servicios del hogar con proveedores verificados, anticipo protegido y garantía.",
+  applicationName: "I mendly",
+  // iPhone: al agregarla a la pantalla de inicio abre sin la barra del navegador
+  appleWebApp: {
+    capable: true,
+    title: "I mendly",
+    statusBarStyle: "default",
+  },
+};
+
+// Color de la barra del sistema y uso de toda la pantalla en teléfonos con muesca
+export const viewport: Viewport = {
+  themeColor: "#ECE9E3",
+  viewportFit: "cover",
 };
 
 import { Splash } from "@/components/Splash";
@@ -33,7 +46,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="es-MX"
       className={`${geistSans.variable} ${geistMono.variable} ${urbanist.variable} h-full antialiased`}
       suppressHydrationWarning
     >

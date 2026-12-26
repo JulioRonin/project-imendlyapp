@@ -7,38 +7,11 @@ import { useState, useEffect , Suspense} from 'react';
 import { supabase } from '../../../lib/supabase';
 import { ClientNav } from '@/components/client/ClientNav';
 import { RatingPill } from '@/components/client/ui';
+import { OFICIOS, atiendeOficio, oficioDeCategoria } from '@/lib/oficios';
 
-const CATEGORIES = [
-  { name: 'Electricidad', slug: 'Electricidad' },
-  { name: 'Plomería', slug: 'Plomería' },
-  { name: 'Climas', slug: 'Climas/AC' },
-  { name: 'Pintura', slug: 'Pintura' },
-  { name: 'Albañilería', slug: 'Albañilería' },
-  { name: 'Limpieza', slug: 'Limpieza' },
-  { name: 'Carpintería', slug: 'Carpintería' },
-  { name: 'Fumigación', slug: 'Fumigación' },
-];
-
-// Fotografía editorial de cada oficio (banco en /public/assets)
-const TRADE_PHOTO: Record<string, string> = {
-  electricidad: '/assets/electrician.png',
-  electricista: '/assets/electrician.png',
-  'plomería': '/assets/plumbing.png',
-  plomeria: '/assets/plumbing.png',
-  'carpintería': '/assets/carpentry.png',
-  carpinteria: '/assets/carpentry.png',
-  climas: '/assets/ac_work.png',
-  'climas/ac': '/assets/ac_work.png',
-  pintura: '/assets/painting_work.png',
-  'jardinería': '/assets/gardening.png',
-  jardineria: '/assets/gardening.png',
-  limpieza: '/assets/cleaning_professional.png',
-  'cerrajería': '/assets/locksmith.png',
-  cerrajeria: '/assets/locksmith.png',
-  costura: '/assets/fashion_sewing.png',
-  'moda y costura': '/assets/fashion_sewing.png',
-};
-const FALLBACK_PHOTO = '/assets/provider_dashboard_hero.png';
+// Pestañas: los cinco oficios de lanzamiento (src/lib/oficios.ts)
+const CATEGORIES = OFICIOS.map(o => ({ name: o.short, slug: o.short }));
+const FALLBACK_PHOTO = '/oficios/sala.jpg';
 
 // Helper for distance (Haversine simplified)
 const getDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
@@ -105,8 +78,12 @@ function SearchResults() {
         });
 
         // Filter in JS for maximum flexibility during development
+        // Si la búsqueda es uno de los cinco oficios, entran todas las
+        // categorías que ese oficio agrupa (p. ej. Interiores = pintura, pisos…)
+        const oficio = oficioDeCategoria(query);
         const filtered = allFormatted.filter(p => {
           if (!query) return true;
+          if (oficio && atiendeOficio(oficio, { categories: p.categories })) return true;
           const searchLower = query.toLowerCase();
           return p.name.toLowerCase().includes(searchLower) ||
                  p.categories.some((c: string) => c.toLowerCase().includes(searchLower));
@@ -129,7 +106,7 @@ function SearchResults() {
     c => c.slug.toLowerCase() === query.toLowerCase() || c.name.toLowerCase() === query.toLowerCase()
   );
 
-  const heroPhoto = TRADE_PHOTO[query.toLowerCase()] || FALLBACK_PHOTO;
+  const heroPhoto = oficioDeCategoria(query)?.image || FALLBACK_PHOTO;
 
   return (
     <main className="min-h-screen bg-linen pb-36 overflow-x-hidden">
@@ -169,7 +146,7 @@ function SearchResults() {
                 </p>
               </div>
               <span className="hidden sm:inline-flex shrink-0 items-center gap-1.5 h-10 px-4 rounded-full bg-ink text-on-dark text-[12px] font-semibold">
-                <MapPin size={13} className="text-primary" /> Ciudad Juárez
+                <MapPin size={13} className="text-primary-on-dark" /> Ciudad Juárez
               </span>
             </div>
           </div>
@@ -286,10 +263,10 @@ function SearchResults() {
                 No encontramos proveedores de “{query}” en un radio de 20 km.
               </p>
               <Link
-                href="/cliente/categories"
+                href="/cliente#oficios"
                 className="inline-flex items-center justify-center h-14 px-8 mt-8 rounded-full bg-ink text-on-dark text-[13px] font-bold v2-press"
               >
-                Explorar categorías
+                Ver los oficios
               </Link>
             </div>
           )}

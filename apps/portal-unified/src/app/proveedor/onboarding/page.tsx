@@ -91,7 +91,7 @@ function OnboardingFlow() {
         <button
           type="button"
           onClick={() => { setStep(1); signOutAndRestart(); }}
-          className="w-full h-14 rounded-full bg-primary text-ink text-[13px] font-bold flex items-center justify-center gap-2 v2-press"
+          className="w-full h-14 rounded-full bg-primary text-on-primary text-[13px] font-bold flex items-center justify-center gap-2 v2-press"
         >
           Cerrar sesión y registrarme <ArrowRight size={16} />
         </button>

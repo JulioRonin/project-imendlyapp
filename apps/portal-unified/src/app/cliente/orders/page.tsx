@@ -6,6 +6,7 @@ import {
   ArrowLeft, ClipboardList, Calendar, ChevronRight, MessageCircle,
 } from 'lucide-react';
 import Link from 'next/link';
+import { marcaDe } from '@/lib/marca';
 import { usePlatformStore } from '@/store/usePlatformStore';
 import { ClientNav } from '@/components/client/ClientNav';
 import { SegmentBar } from '@/components/client/ui';
@@ -79,6 +80,7 @@ function OrdersDashboard() {
             confirmed_at,
             provider_id,
             providers (
+              *,
               users (
                 full_name,
                 avatar_url
@@ -95,8 +97,8 @@ function OrdersDashboard() {
             id: o.display_id,
             dbId: o.id,
             serviceName: o.service_requested,
-            providerName: o.providers?.users?.full_name || 'Profesional',
-            providerAvatar: o.providers?.users?.avatar_url,
+            providerName: marcaDe(o.providers).name,
+            providerAvatar: marcaDe(o.providers).logo ?? undefined,
             status: o.status.toUpperCase(),
             date: new Date(o.scheduled_date).toLocaleDateString(),
             time: new Date(o.scheduled_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -171,7 +173,7 @@ function OrdersDashboard() {
             </p>
             <Link
               href="/cliente"
-              className="h-14 px-8 inline-flex items-center rounded-full bg-primary text-ink text-[13px] font-bold v2-press hover:bg-primary-dark transition-colors"
+              className="h-14 px-8 inline-flex items-center rounded-full bg-primary text-on-primary text-[13px] font-bold v2-press hover:bg-primary-dark transition-colors"
             >
               Contratar un servicio
             </Link>
@@ -258,7 +260,7 @@ export default function OrdersDashboardGate() {
     <RequireSession
       title="Tus órdenes, en un solo lugar"
       text="Crea tu cuenta o inicia sesión para dar seguimiento a tus servicios, pagos y garantías."
-      image="/assets/plumbing.png"
+      image="/oficios/sala.jpg"
     >
       <OrdersDashboard />
     </RequireSession>

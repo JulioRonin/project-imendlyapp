@@ -270,7 +270,7 @@ export const Step6Exam: React.FC<{ onNext: () => void; onBack: () => void }> = (
               <button type="button" className="h-14 px-6 rounded-full text-[13px] font-semibold text-muted hover:text-ink v2-press transition-colors" onClick={onBack}>
                 Atrás
               </button>
-              <button type="button" className="flex-1 h-14 rounded-full bg-primary text-ink hover:bg-primary-dark text-[13px] font-bold flex items-center justify-center gap-2 v2-press shadow-lg shadow-primary/25 transition-colors" onClick={handleStart}>
+              <button type="button" className="flex-1 h-14 rounded-full bg-primary text-on-primary hover:bg-primary-dark text-[13px] font-bold flex items-center justify-center gap-2 v2-press shadow-lg shadow-primary/25 transition-colors" onClick={handleStart}>
                 Comenzar el examen <ArrowRight size={16} />
               </button>
             </div>
@@ -359,7 +359,7 @@ export const Step6Exam: React.FC<{ onNext: () => void; onBack: () => void }> = (
           </section>
 
           <div className="sticky bottom-0 mt-auto -mx-6 px-6 pt-4 pb-6 bg-gradient-to-t from-linen via-linen/95 to-transparent">
-            <button type="button" className="w-full h-14 rounded-full bg-primary text-ink hover:bg-primary-dark text-[13px] font-bold flex items-center justify-center gap-2 v2-press shadow-lg shadow-primary/25 transition-colors" onClick={() => passed ? onNext() : handleStart()}>
+            <button type="button" className="w-full h-14 rounded-full bg-primary text-on-primary hover:bg-primary-dark text-[13px] font-bold flex items-center justify-center gap-2 v2-press shadow-lg shadow-primary/25 transition-colors" onClick={() => passed ? onNext() : handleStart()}>
               {passed ? <>Continuar <ArrowRight size={16} /></> : 'Reintentar examen'}
             </button>
           </div>

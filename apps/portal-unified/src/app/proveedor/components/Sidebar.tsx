@@ -8,8 +8,7 @@ import {
   Calendar,
   ClipboardList,
   Wallet,
-  MessageSquareWarning,
-  Settings,
+  UserRound,
   Menu,
   X,
   LogOut,
@@ -20,18 +19,18 @@ import {
 } from 'lucide-react';
 import { Logo } from '@i-mendly/shared/Logo';
 import { supabase } from '@/lib/supabase';
+import { COMPANY } from '@/lib/legal';
 
 const cn = (...classes: (any)[]) => classes.filter(Boolean).join(' ');
 
 const NAV_ITEMS = [
-  { label: 'Dashboard', href: '/proveedor', icon: LayoutDashboard },
+  { label: 'Inicio', href: '/proveedor', icon: LayoutDashboard },
+  { label: 'Órdenes', href: '/proveedor/ordenes', icon: ClipboardList },
   { label: 'Tablero', href: '/proveedor/tablero', icon: Newspaper },
   { label: 'Agenda', href: '/proveedor/agenda', icon: Calendar },
   { label: 'Servicios', href: '/proveedor/servicios', icon: Briefcase },
-  { label: 'Órdenes', href: '/proveedor/ordenes', icon: ClipboardList },
+  { label: 'Mi perfil', href: '/proveedor/perfil', icon: UserRound },
   { label: 'Pagos', href: '/proveedor/pagos', icon: Wallet },
-  { label: 'Disputas', href: '/proveedor/disputas', icon: MessageSquareWarning },
-  { label: 'Configuración', href: '/proveedor/configuracion', icon: Settings },
 ];
 
 export function ProviderSidebar() {
@@ -109,12 +108,13 @@ export function ProviderSidebar() {
               <p className="text-[13px] font-semibold text-ink leading-tight">¿Necesitas ayuda?</p>
               <p className="text-[11.5px] font-medium text-muted mt-0.5 truncate">Soporte para profesionales</p>
             </div>
-            <button
-              aria-label="Contactar soporte"
+            <a
+              href={`mailto:${COMPANY.supportEmail}`}
+              aria-label="Escribir a soporte"
               className="w-9 h-9 shrink-0 rounded-full bg-ink text-white flex items-center justify-center v2-press"
             >
               <ArrowUpRight size={15} />
-            </button>
+            </a>
           </div>
 
           <button

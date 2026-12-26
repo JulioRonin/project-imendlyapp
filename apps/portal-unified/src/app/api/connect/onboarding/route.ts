@@ -28,12 +28,12 @@ export const POST = handle(async (request) => {
   const base = siteUrl(request);
   let accountId = provider.stripe_account_id as string | null;
   if (!accountId) {
-    const { data: user } = await db.from('users').select('email').eq('id', caller.id).single();
+    const { data: cuenta } = await db.auth.admin.getUserById(caller.id);
     const account = await stripe().accounts.create(
       {
         type: 'express',
         country: 'MX',
-        email: user?.email ?? undefined,
+        email: cuenta?.user?.email ?? undefined,
         business_type: 'individual',
         // card_payments exige pedir también transfers
         capabilities: { card_payments: { requested: true }, transfers: { requested: true } },

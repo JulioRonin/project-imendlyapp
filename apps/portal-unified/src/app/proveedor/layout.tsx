@@ -15,7 +15,7 @@ export default function ProviderLayout({
   // Solo profesionales certificados entran al portal (ver ProviderGuard);
   // el login y el onboarding quedan abiertos para poder postularse.
   return (
-    <div className="flex min-h-screen bg-linen">
+    <div className="maison flex min-h-screen bg-linen">
       <ProviderGuard>
         <ProviderSidebar />
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">

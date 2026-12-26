@@ -44,13 +44,19 @@ export default function NuevoProyectoPage() {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
-      if (!raw) return;
-      const d = JSON.parse(raw);
-      setCategory(d.category ?? ''); setTitle(d.title ?? ''); setDescription(d.description ?? '');
-      setZone(d.zone ?? ''); setNeighborhood(d.neighborhood ?? '');
-      setBudgetMin(d.budgetMin ?? ''); setBudgetMax(d.budgetMax ?? ''); setTiming(d.timing ?? 'flexible');
-      if (typeof d.step === 'number') setStep(d.step);
+      if (raw) {
+        const d = JSON.parse(raw);
+        setCategory(d.category ?? ''); setTitle(d.title ?? ''); setDescription(d.description ?? '');
+        setZone(d.zone ?? ''); setNeighborhood(d.neighborhood ?? '');
+        setBudgetMin(d.budgetMin ?? ''); setBudgetMax(d.budgetMax ?? ''); setTiming(d.timing ?? 'flexible');
+        if (typeof d.step === 'number') setStep(d.step);
+      }
     } catch { /* sin almacenamiento disponible */ }
+    // Llegada desde la ficha de un oficio: la categoría viene elegida
+    const desdeOficio = new URLSearchParams(window.location.search).get('categoria');
+    if (desdeOficio && (PROJECT_CATEGORIES as readonly string[]).includes(desdeOficio)) {
+      setCategory(desdeOficio);
+    }
   }, []);
   useEffect(() => {
     try {
@@ -397,7 +403,7 @@ export default function NuevoProyectoPage() {
                 onClick={() => canNext && setStep(s => s + 1)}
                 className={`flex-1 h-14 rounded-full text-[13px] font-bold flex items-center justify-center gap-2 transition-colors ${
                   canNext
-                    ? 'bg-primary text-ink v2-press hover:bg-primary-dark'
+                    ? 'bg-primary text-on-primary v2-press hover:bg-primary-dark'
                     : 'bg-sand text-faint cursor-not-allowed'
                 }`}
               >
@@ -408,7 +414,7 @@ export default function NuevoProyectoPage() {
                 type="button"
                 disabled={saving}
                 onClick={handlePublishClick}
-                className="flex-1 h-14 rounded-full bg-primary text-ink text-[13px] font-bold flex items-center justify-center gap-2 v2-press hover:bg-primary-dark transition-colors disabled:opacity-70"
+                className="flex-1 h-14 rounded-full bg-primary text-on-primary text-[13px] font-bold flex items-center justify-center gap-2 v2-press hover:bg-primary-dark transition-colors disabled:opacity-70"
               >
                 {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
                 {saving ? 'Publicando…' : 'Publicar proyecto'}
