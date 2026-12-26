@@ -2,7 +2,7 @@
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Avatar } from '@i-mendly/shared/components/Avatar';
-import { ArrowLeft, MapPin, MessageCircle, XCircle, ShieldCheck, Smartphone, Loader2, CircleCheck, Clock, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, MapPin, XCircle, ShieldCheck, Loader2, CircleCheck, Clock, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect , Suspense} from 'react';
 import { supabase } from '../../../../lib/supabase';
@@ -14,6 +14,8 @@ import { PLAN, formatMxn } from '@/lib/pricing';
 import { LEGAL_LINKS } from '@/lib/legal';
 import { PriceBreakdown } from '@/components/payments/PriceBreakdown';
 import { StripePay } from '@/components/payments/StripePay';
+import { DatosVisita } from '@/components/client/DatosVisita';
+import { ContactoOrden } from '@/components/ContactoOrden';
 
 /** ¿Qué le toca pagar al cliente ahora? */
 function paymentDue(o: any): { kind: 'full' | 'deposit' | 'balance'; amount: number } | null {
@@ -429,6 +431,8 @@ function OrderDetailsPage() {
           </div>
         </section>
 
+        <DatosVisita order={order} onSaved={() => setReloadKey(k => k + 1)} />
+
         <div className="grid lg:grid-cols-2 gap-6">
           {/* ── Tu profesional ── */}
           <Reveal>
@@ -459,14 +463,7 @@ function OrderDetailsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <button className="h-14 rounded-full bg-primary text-on-primary text-[13px] font-bold flex items-center justify-center gap-2.5 v2-press hover:bg-primary-dark transition-colors">
-                  <MessageCircle size={16} /> Abrir chat
-                </button>
-                <button className="h-14 rounded-full bg-cream border border-line text-ink text-[13px] font-semibold flex items-center justify-center gap-2.5 v2-press hover:bg-sand transition-colors">
-                  <Smartphone size={16} /> Llamar
-                </button>
-              </div>
+              <ContactoOrden order={order} phone={providerUser.phone} nombre={providerUser.full_name} />
 
               {canCancel && (
                 <button

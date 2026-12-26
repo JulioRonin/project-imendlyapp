@@ -197,6 +197,8 @@ export default function ProviderEditForm({ params }: { params: any }) {
 
         if (pError) console.error('Error fetching portfolio:', pError);
 
+        const { data: bank } = await supabase.from('provider_bank_data').select('*').eq('provider_id', currentId).maybeSingle();
+
         setProvider({
           name: u?.full_name || '',
           categories: data.categories || (data.category ? [data.category] : []),
@@ -205,10 +207,10 @@ export default function ProviderEditForm({ params }: { params: any }) {
           experience: data.experience_years || 0,
           zones: data.zones || [],
           coverageRadius: data.coverage_radius_km || 10,
-          clabe: data.clabe_account || '',
-          bank: data.bank_name || '',
-          secondaryClabe: data.secondary_clabe || '',
-          secondaryBank: data.secondary_bank_name || '',
+          clabe: bank?.clabe_account || '',
+          bank: bank?.bank_name || '',
+          secondaryClabe: bank?.secondary_clabe || '',
+          secondaryBank: bank?.secondary_bank_name || '',
           avatarUrl: u?.avatar_url || '',
           isVerified: data.is_verified || false,
           isTop: (data as any).is_top || false,
@@ -335,10 +337,6 @@ export default function ProviderEditForm({ params }: { params: any }) {
           account_status: dbStatus,
           zones: provider.zones,
           coverage_radius_km: provider.coverageRadius,
-          clabe_account: provider.clabe,
-          bank_name: provider.bank,
-          secondary_clabe: provider.secondaryClabe,
-          secondary_bank_name: provider.secondaryBank,
           is_verified: provider.isVerified,
           is_top: provider.isTop,
           tier: provider.tier,
@@ -346,6 +344,17 @@ export default function ProviderEditForm({ params }: { params: any }) {
         });
 
       if (providerError) throw providerError;
+
+      // Datos bancarios: tabla aparte, solo visible para su dueño y administración
+      const { error: bankError } = await supabase.from('provider_bank_data').upsert({
+        provider_id: providerId,
+        clabe_account: provider.clabe || null,
+        bank_name: provider.bank || null,
+        secondary_clabe: provider.secondaryClabe || null,
+        secondary_bank_name: provider.secondaryBank || null,
+        updated_at: new Date().toISOString(),
+      });
+      if (bankError) throw bankError;
 
       // Handle Services (Delta approach: Delete existing and re-insert)
       if (!isNew) {

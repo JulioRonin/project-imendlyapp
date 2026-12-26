@@ -1,45 +1,15 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { PLAN, formatMxn } from '@/lib/pricing';
-import { OFICIOS, atiendeOficio, getOficio, tarifaBase } from '@/lib/oficios';
-import { muestraDeOficio } from '@/lib/proveedoresMuestra';
-import { LogoMuestra } from '@/components/client/LogoMuestra';
+import { OFICIOS, getOficio, tarifaBase } from '@/lib/oficios';
+import { ofrece, usePerfiles } from '@/hooks/usePerfiles';
+import { LogoPerfil } from '@/components/client/LogoPerfil';
 import { ClientNav } from '@/components/client/ClientNav';
 import { MaisonHeader, MaisonFooter, BTN_INK, BTN_LINE, BTN_ICON } from '@/components/client/maison';
-
-/** Un profesional en la ficha: registrado (con enlace a su perfil) o de muestra. */
-interface Perfil {
-  id: string;
-  name: string;
-  /** Línea bajo el nombre: reseñas si es real, especialidad si es de muestra. */
-  nota: string;
-  avatar: string | null;
-  muestra: boolean;
-  /** Ids de los servicios del catálogo que ofrece. */
-  servicios: string[];
-}
-
-const norm = (t: string) => t.trim().toLowerCase();
-
-/** Logo cuadrado: marca de muestra, foto del profesional o sus iniciales. */
-function Logo({ p, className }: { p: Perfil; className: string }) {
-  if (p.muestra) return <LogoMuestra id={p.id} className={`block ${className}`} />;
-  return (
-    <span className={`relative flex items-center justify-center bg-m-tile overflow-hidden font-bold text-m-ash ${className}`}>
-      {p.avatar ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={p.avatar} alt="" className="absolute inset-0 w-full h-full object-cover" />
-      ) : (
-        <span aria-hidden>{p.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()}</span>
-      )}
-    </span>
-  );
-}
 
 const PASOS = [
   'Elige a tu profesional y cuéntale qué necesitas.',
@@ -56,62 +26,33 @@ export function OficioView({ slug }: { slug: string }) {
   const prev = OFICIOS[(idx - 1 + OFICIOS.length) % OFICIOS.length];
   const next = OFICIOS[(idx + 1) % OFICIOS.length];
 
-  // null = cargando
-  const [reales, setReales] = useState<Perfil[] | null>(null);
+  const { perfiles, vistaPrevia } = usePerfiles(oficio);
   const [elegido, setElegido] = useState<string | null>(null);
+  const [marcados, setMarcados] = useState<string[]>([]);
 
-  useEffect(() => {
-    let alive = true;
-    const load = async () => {
-      const { data, error } = await supabase
-        .from('providers')
-        .select('id, category, categories, rating, reviews_count, is_verified, account_status, users!inner ( full_name, avatar_url ), provider_services ( name )')
-        .eq('is_verified', true)
-        .eq('account_status', 'active');
-      if (!alive) return;
-      if (error) {
-        console.error('No se pudieron cargar los profesionales:', error.message);
-        setReales([]);
-        return;
-      }
-      const list = (data ?? [])
-        .filter(p => atiendeOficio(oficio, p))
-        .map(p => {
-          const u = Array.isArray(p.users) ? p.users[0] : p.users;
-          const suyos = (p.provider_services ?? []).map(x => norm(String(x.name)));
-          const reviews = Number(p.reviews_count) || 0;
-          const rating = Number(p.rating) || 0;
-          return {
-            id: p.id as string,
-            name: u?.full_name || 'Profesional I mendly',
-            nota: reviews > 0 ? `${rating.toFixed(1)} · ${reviews} ${reviews === 1 ? 'reseña' : 'reseñas'}` : 'Nuevo en I mendly',
-            avatar: u?.avatar_url || null,
-            muestra: false,
-            servicios: oficio.services.filter(x => suyos.includes(norm(x.name))).map(x => x.id),
-            rating,
-            reviews,
-          };
-        })
-        .sort((a, b) => b.rating - a.rating || b.reviews - a.reviews);
-      setReales(list);
-    };
-    load();
-    return () => { alive = false; };
-  }, [oficio]);
-
-  // Mientras el oficio no tenga profesionales registrados se muestran los de muestra
-  const vistaPrevia = reales !== null && reales.length === 0;
-  const perfiles: Perfil[] | null = vistaPrevia
-    ? muestraDeOficio(slug).map(m => ({ id: m.id, name: m.name, nota: m.lema, avatar: null, muestra: true, servicios: m.servicios }))
-    : reales;
   const sel = perfiles?.find(p => p.id === elegido) ?? null;
-  const servicios = sel && sel.servicios.length ? oficio.services.filter(x => sel.servicios.includes(x.id)) : oficio.services;
+  // Con un profesional elegido se listan sus servicios y sus precios
+  const servicios = sel ? sel.servicios : oficio.services;
+
+  const elegir = (id: string | null) => {
+    setElegido(id);
+    const p = perfiles?.find(x => x.id === id);
+    const lista = p ? p.servicios : oficio.services;
+    setMarcados(prev => prev.filter(m => lista.some(x => x.id === m)));
+  };
+  const marcar = (id: string) => setMarcados(prev => (prev.includes(id) ? prev.filter(m => m !== id) : [...prev, id]));
+
+  // La solicitud arranca con lo que ya se eligió aquí
+  const q = new URLSearchParams();
+  if (elegido) q.set('pro', elegido);
+  marcados.forEach(m => q.append('s', m));
+  const solicitarHref = `/cliente/oficios/${slug}/solicitar${q.size ? `?${q}` : ''}`;
   const base = tarifaBase(oficio);
 
   const proyectoHref = `/cliente/proyectos/nuevo?categoria=${encodeURIComponent(oficio.projectCategory)}`;
 
   return (
-    <main className="m-scope min-h-screen bg-m-ground text-m-ink pb-24 overflow-x-clip">
+    <main className="m-scope min-h-screen bg-m-ground text-m-ink pb-40 overflow-x-clip">
       <MaisonHeader />
 
       <div className="mx-auto max-w-[1440px] lg:grid lg:grid-cols-2 lg:items-start">
@@ -185,9 +126,9 @@ export function OficioView({ slug }: { slug: string }) {
               </span>
               <span className="text-[13.5px] font-medium text-m-ash">{base.name}, {base.unidad}</span>
             </p>
-            <a href="#profesionales" className={`${BTN_INK} h-[54px] lg:self-start lg:px-14`}>
+            <Link href={solicitarHref} className={`${BTN_INK} h-[54px] lg:self-start lg:px-14`}>
               Solicitar
-            </a>
+            </Link>
           </section>
 
           {/* Profesionales del oficio, con su logo */}
@@ -217,7 +158,7 @@ export function OficioView({ slug }: { slug: string }) {
               <>
                 {vistaPrevia && (
                   <p className="pb-4 text-[13.5px] leading-normal font-medium text-m-ash max-w-[520px]">
-                    Ejemplo de cómo se verán los profesionales de {oficio.short.toLowerCase()}. Todavía no se pueden contratar; publica tu proyecto y lo verán en cuanto entren.
+                    Ejemplo de cómo se verán los profesionales de {oficio.short.toLowerCase()}. Toca uno para ver lo que ofrece.
                   </p>
                 )}
                 <ul className="grid grid-cols-3 gap-x-3 gap-y-5 lg:gap-x-4">
@@ -225,7 +166,7 @@ export function OficioView({ slug }: { slug: string }) {
                     const on = p.id === elegido;
                     const cuerpo = (
                       <>
-                        <Logo p={p} className={`w-full aspect-square text-[24px] ${on ? 'outline-2 outline-offset-[3px] outline-m-ink' : 'group-hover:opacity-90'}`} />
+                        <LogoPerfil p={p} className={`w-full aspect-square text-[24px] ${on ? 'outline-2 outline-offset-[3px] outline-m-ink' : 'group-hover:opacity-90'}`} />
                         <span className="flex flex-col gap-1">
                           <span className="text-[15px] leading-tight font-bold">{p.name}</span>
                           <span className="text-[12.5px] leading-tight font-medium text-m-ash">{p.nota}</span>
@@ -234,17 +175,18 @@ export function OficioView({ slug }: { slug: string }) {
                     );
                     return (
                       <li key={p.id}>
-                        {p.muestra ? (
-                          <button
-                            type="button"
-                            aria-pressed={on}
-                            onClick={() => setElegido(on ? null : p.id)}
-                            className="group w-full flex flex-col gap-3 text-left cursor-pointer"
-                          >
-                            {cuerpo}
-                          </button>
-                        ) : (
-                          <Link href={`/cliente/providers/${p.id}`} className="group flex flex-col gap-3">{cuerpo}</Link>
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => elegir(on ? null : p.id)}
+                          className="group w-full flex flex-col gap-3 text-left cursor-pointer"
+                        >
+                          {cuerpo}
+                        </button>
+                        {!p.muestra && (
+                          <Link href={`/cliente/providers/${p.id}`} className="inline-block py-1.5 text-[12.5px] font-semibold underline underline-offset-4">
+                            Ver perfil
+                          </Link>
                         )}
                       </li>
                     );
@@ -259,11 +201,11 @@ export function OficioView({ slug }: { slug: string }) {
             <div className="flex items-baseline justify-between gap-3 pb-3.5">
               <h2 className="text-[22px] font-bold tracking-[-0.02em]">Servicios y tarifas</h2>
               {sel ? (
-                <button type="button" onClick={() => setElegido(null)} className="m-label py-2 underline underline-offset-4 cursor-pointer">
+                <button type="button" onClick={() => elegir(null)} className="m-label py-2 underline underline-offset-4 cursor-pointer">
                   Ver todos
                 </button>
               ) : (
-                <span className="m-label text-m-ash">{oficio.services.length} servicios</span>
+                <span className="m-label text-m-ash">Elige uno o más</span>
               )}
             </div>
             {sel && (
@@ -273,33 +215,43 @@ export function OficioView({ slug }: { slug: string }) {
             )}
             <ul className="border-y border-m-ink">
               {servicios.map((s, n) => {
-                const quienes = (perfiles ?? []).filter(p => p.servicios.includes(s.id));
+                const quienes = sel ? [] : (perfiles ?? []).filter(p => ofrece(p, s));
+                const on = marcados.includes(s.id);
                 return (
-                  <li key={s.id} className={`flex flex-col gap-3 py-5 ${n ? 'border-t border-m-rule' : ''}`}>
-                    <div className="flex items-start justify-between gap-5">
-                      <span className="text-[17px] leading-tight font-bold">{s.name}</span>
-                      {s.desde !== undefined ? (
-                        <span className="shrink-0 flex flex-col gap-1 text-right">
-                          <span className="text-[17px] leading-tight font-bold tabular-nums">desde {formatMxn(s.desde)}</span>
-                          <span className="text-[12.5px] leading-tight font-medium text-m-ash">{s.unidad}</span>
+                  <li key={s.id} className={n ? 'border-t border-m-rule' : ''}>
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={on}
+                      onClick={() => marcar(s.id)}
+                      className="group w-full flex flex-col gap-3 py-5 text-left cursor-pointer"
+                    >
+                      <span className="w-full flex items-start gap-3.5">
+                        <span aria-hidden className={`mt-px w-[22px] h-[22px] shrink-0 border flex items-center justify-center ${on ? 'bg-m-ink border-m-ink text-white' : 'border-m-ash/50 text-transparent group-hover:border-m-ink'}`}>
+                          <Check size={13} strokeWidth={2.6} />
                         </span>
-                      ) : (
-                        <span className="m-label shrink-0 pt-1 text-right text-m-ash">Se cotiza<br />en visita</span>
+                        <span className="flex-1 text-[17px] leading-tight font-bold pt-0.5">{s.name}</span>
+                        {s.desde !== undefined ? (
+                          <span className="shrink-0 flex flex-col gap-1 text-right">
+                            <span className="text-[17px] leading-tight font-bold tabular-nums">desde {formatMxn(s.desde)}</span>
+                            <span className="text-[12.5px] leading-tight font-medium text-m-ash">{s.unidad}</span>
+                          </span>
+                        ) : (
+                          <span className="m-label shrink-0 pt-1 text-right text-m-ash">Se cotiza<br />en visita</span>
+                        )}
+                      </span>
+                      {s.desc && <span className="pl-9 text-[14px] leading-normal font-medium text-m-ash max-w-[476px]">{s.desc}</span>}
+                      {quienes.length > 0 && (
+                        <span className="pl-9 flex flex-wrap items-center gap-x-4 gap-y-2">
+                          {quienes.map(p => (
+                            <span key={p.id} className="flex items-center gap-2 text-[12.5px] font-semibold">
+                              <LogoPerfil p={p} className="w-7 h-7 shrink-0 text-[10px]" />
+                              {p.name}
+                            </span>
+                          ))}
+                        </span>
                       )}
-                    </div>
-                    <p className="text-[14px] leading-normal font-medium text-m-ash max-w-[440px]">
-                      {s.desc}
-                    </p>
-                    {quienes.length > 0 && (
-                      <ul aria-label={`Ofrecen ${s.name.toLowerCase()}`} className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                        {quienes.map(p => (
-                          <li key={p.id} className="flex items-center gap-2 text-[12.5px] font-semibold">
-                            <Logo p={p} className="w-7 h-7 shrink-0 text-[10px]" />
-                            {p.name}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                    </button>
                   </li>
                 );
               })}
@@ -324,8 +276,11 @@ export function OficioView({ slug }: { slug: string }) {
 
           {/* Cierre */}
           <section className="px-4 lg:px-14 pt-9 pb-9 flex flex-col gap-2.5">
+            <Link href={solicitarHref} className={`${BTN_INK} h-14 lg:self-start lg:px-14`}>
+              Continuar con mi solicitud
+            </Link>
             <Link href={proyectoHref} className={`${BTN_LINE} h-14 lg:self-start lg:px-10`}>
-              Publicar un proyecto
+              Publicar un proyecto a mi medida
             </Link>
             <p className="px-1 pt-2 text-[12.5px] leading-normal font-medium text-m-ash max-w-[460px]">
               Tu pago queda resguardado hasta que confirmas. Garantía I mendly de hasta {formatMxn(PLAN.guaranteeCap)}.
@@ -333,6 +288,23 @@ export function OficioView({ slug }: { slug: string }) {
           </section>
         </div>
       </div>
+
+      {/* Barra con lo elegido: lleva a la solicitud */}
+      {(marcados.length > 0 || sel) && (
+        <div className="m-fade fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] lg:bottom-0 z-[60] bg-m-ink text-white">
+          <div className="mx-auto max-w-[1440px] px-5 lg:px-14 h-[68px] flex items-center justify-between gap-4">
+            <p aria-live="polite" className="min-w-0 flex flex-col gap-0.5">
+              <span className="text-[15px] leading-tight font-bold truncate">
+                {marcados.length === 0 ? 'Elige un servicio' : marcados.length === 1 ? servicios.find(s => s.id === marcados[0])?.name : `${marcados.length} servicios`}
+              </span>
+              <span className="text-[12.5px] leading-tight font-medium text-white/65 truncate">{sel ? `Con ${sel.name}` : 'Con quien te recomendemos'}</span>
+            </p>
+            <Link href={solicitarHref} className="m-label m-on-ink shrink-0 h-11 px-6 inline-flex items-center bg-white text-m-ink hover:bg-m-paper">
+              Continuar
+            </Link>
+          </div>
+        </div>
+      )}
 
       <MaisonFooter />
       <ClientNav hideOnDesktop />

@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { apiPost } from '@/lib/api';
 import { PLAN, quote, isTier, formatMxn, type Quote } from '@/lib/pricing';
 import { LEGAL_LINKS } from '@/lib/legal';
+import { hora12 } from '@/lib/agenda';
 import { RequireSession } from '@/components/auth/RequireSession';
 import { PriceBreakdown } from '@/components/payments/PriceBreakdown';
 import { StripePay, type PayResult } from '@/components/payments/StripePay';
@@ -35,18 +36,18 @@ function CheckoutPage() {
 
   // Servicios elegidos en el perfil. El total de la URL se ignora: el precio
   // lo calcula el servidor con los precios publicados del profesional.
-  const { services, customText } = useMemo(() => {
-    const raw = (params.get('services') || '').split(',').map(s => s.trim()).filter(Boolean);
-    const custom = raw.find(s => s.startsWith('(Custom:'));
-    return {
-      services: raw.filter(s => !s.startsWith('(Custom:')),
-      customText: custom ? custom.replace(/^\(Custom:\s*/, '').replace(/\)$/, '') : '',
-    };
-  }, [params]);
+  const { services, customText } = useMemo(
+    () => ({ services: params.getAll('s').filter(Boolean), customText: params.get('nota') || '' }),
+    [params],
+  );
+  const direccionElegida = params.get('direccion');
+
+  const hhmm = to24h(time);
 
   const [provider, setProvider] = useState<any>(null);
   const [addresses, setAddresses] = useState<any[]>([]);
   const [addressId, setAddressId] = useState<string | null>(null);
+  const [nueva, setNueva] = useState({ street: '', cp: '' });
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,11 +67,11 @@ function CheckoutPage() {
       if (user) {
         const { data: addr } = await supabase.from('user_addresses').select('*').eq('user_id', user.id);
         setAddresses(addr || []);
-        if (addr?.length) setAddressId(addr[0].id);
+        if (addr?.length) setAddressId(addr.find(a => a.id === direccionElegida)?.id ?? addr[0].id);
       }
       setLoading(false);
     })();
-  }, [providerId]);
+  }, [providerId, direccionElegida]);
 
   // Vista previa con los precios publicados (el servidor recalcula al reservar)
   const preview = useMemo(() => {
@@ -84,10 +85,21 @@ function CheckoutPage() {
     setCreating(true);
     setError(null);
     try {
-      const hhmm = to24h(time);
       const scheduledAt = date && hhmm ? new Date(`${date}T${hhmm}:00`).toISOString() : undefined;
+      let direccion = addressId;
+      if (!direccion) {
+        if (nueva.street.trim().length < 5 || nueva.cp.length !== 5) throw new Error('Agrega la dirección y el código postal.');
+        const { data: { user } } = await supabase.auth.getUser();
+        const { data, error: dirError } = await supabase.from('user_addresses').insert({
+          user_id: user?.id, title: 'Casa', street: nueva.street.trim(), city: 'Ciudad Juárez', state: 'Chihuahua', cp: nueva.cp, is_default: true,
+        }).select('*').single();
+        if (dirError) throw new Error('No pudimos guardar tu dirección. Intenta de nuevo.');
+        setAddresses([data]);
+        setAddressId(data.id);
+        direccion = data.id;
+      }
       const res = await apiPost<{ orderId: string; clientSecret: string; quote: Quote }>('/api/reservas', {
-        providerId, services, customText, scheduledAt, addressId,
+        providerId, services, customText, scheduledAt, addressId: direccion,
       });
       setPayment(res);
     } catch (e: any) {
@@ -145,7 +157,7 @@ function CheckoutPage() {
               <p className="text-[12px] font-medium text-muted">
                 {provider.categories?.[0] || 'Servicio'}
                 {date ? ` · ${new Date(`${date}T12:00:00`).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' })}` : ''}
-                {time ? ` · ${time}` : ''}
+                {hhmm ? ` · ${hora12(hhmm)}` : ''}
               </p>
             </div>
           </div>
@@ -165,6 +177,15 @@ function CheckoutPage() {
           </div>
           <PriceBreakdown subtotal={q.subtotal} clientFee={q.clientFee} total={q.total} />
         </section>
+
+        {!payment && addresses.length === 0 && (
+          <section className="v2-rise v2-d2 bg-cream rounded-[2.25rem] v2-shadow-soft p-6 space-y-3">
+            <label htmlFor="co-dir" className="block text-[15px] font-bold text-ink">¿A qué dirección va tu profesional?</label>
+            <input id="co-dir" autoComplete="street-address" value={nueva.street} onChange={e => setNueva({ ...nueva, street: e.target.value })} placeholder="Calle, número y colonia" className="w-full h-13 px-4 py-3.5 bg-sand text-[15px] font-medium text-ink outline-none" />
+            <input aria-label="Código postal" inputMode="numeric" autoComplete="postal-code" value={nueva.cp} onChange={e => setNueva({ ...nueva, cp: e.target.value.replace(/\D/g, '').slice(0, 5) })} placeholder="Código postal" className="w-full h-13 px-4 py-3.5 bg-sand text-[15px] font-medium text-ink outline-none" />
+            <p className="text-[12.5px] font-medium text-muted">Ciudad Juárez, Chihuahua</p>
+          </section>
+        )}
 
         {!payment && addresses.length > 0 && (
           <section className="v2-rise v2-d2 bg-cream rounded-[2.25rem] v2-shadow-soft p-6">

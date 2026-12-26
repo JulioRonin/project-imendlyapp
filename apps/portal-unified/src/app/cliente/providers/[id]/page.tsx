@@ -20,6 +20,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../../../../lib/supabase';
 import { RatingPill, Reveal } from '@/components/client/ui';
 import { AuthSheet } from '@/components/auth/AuthSheet';
+import { fechaISO } from '@/lib/agenda';
 
 export default function ProviderProfile({ params }: { params: any }) {
   const router = useRouter();
@@ -146,7 +147,7 @@ export default function ProviderProfile({ params }: { params: any }) {
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [customRequestText, setCustomRequestText] = useState('');
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
-  const [currentMonth, setCurrentMonth] = useState(new Date(2026, 3, 1)); // Default to April 2026 for now
+  const [currentMonth, setCurrentMonth] = useState(() => { const h = new Date(); return new Date(h.getFullYear(), h.getMonth(), 1); });
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
 
@@ -228,9 +229,10 @@ export default function ProviderProfile({ params }: { params: any }) {
   };
 
   const goToCheckout = () => {
-    const dateStr = selectedDate ? selectedDate.toISOString().split('T')[0] : '';
-    const services = [...selectedServices, customRequestText ? `(Custom: ${customRequestText})` : ''].filter(Boolean).join(',');
-    router.push(`/cliente/checkout?providerId=${id}&services=${encodeURIComponent(services)}&total=${totalPrice}&date=${dateStr}&time=${encodeURIComponent(selectedTime ?? "")}`);
+    const q = new URLSearchParams({ providerId: id, date: selectedDate ? fechaISO(selectedDate) : '', time: selectedTime ?? '' });
+    selectedServices.forEach(s => q.append('s', s));
+    if (customRequestText.trim()) q.set('nota', customRequestText.trim());
+    router.push(`/cliente/checkout?${q}`);
   };
 
   if (isLoading) {

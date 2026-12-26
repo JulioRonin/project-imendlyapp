@@ -59,8 +59,11 @@ export function findContactInfo(text: string): string | null {
   return null;
 }
 
+// Folio con 6 letras o números (sin 0/O ni 1/I). display_id es único en la
+// base: con solo 4 dígitos los folios empezarían a repetirse muy pronto.
+const FOLIO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const genDisplayId = (prefix: string) =>
-  `${prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
+  `${prefix}-${Array.from(crypto.getRandomValues(new Uint8Array(6)), b => FOLIO[b % FOLIO.length]).join('')}`;
 
 export const formatMXN = (n: number) =>
   new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(n);

@@ -54,8 +54,9 @@ export const POST = handle(async (request) => {
   const tier = isTier(provider.tier) ? provider.tier : 'verificado';
   const q = quote(subtotal, tier, 100);
 
-  let address = 'Dirección pendiente';
-  if (body.addressId) {
+  if (!body.addressId) throw new HttpError(400, 'Agrega la dirección del servicio.');
+  let address: string;
+  {
     const { data: addr } = await db.from('user_addresses').select('street, city, user_id').eq('id', body.addressId).single();
     if (!addr || addr.user_id !== caller.id) throw new HttpError(400, 'Elige una de tus direcciones.');
     address = `${addr.street}, ${addr.city}`;
@@ -63,6 +64,22 @@ export const POST = handle(async (request) => {
 
   const scheduled = body.scheduledAt && !isNaN(Date.parse(body.scheduledAt)) ? new Date(body.scheduledAt) : null;
   if (scheduled && scheduled.getTime() < Date.now() - 3600_000) throw new HttpError(400, 'Elige una fecha futura.');
+
+  // Dos clientes no pueden quedarse con la misma hora. Una reserva sin pagar
+  // aparta el lugar 30 minutos; ya pagada, hasta que se cancele.
+  if (scheduled) {
+    const hora = 3600_000;
+    const { data: cerca, error: cercaError } = await db.from('orders')
+      .select('client_id, payment_status, created_at')
+      .eq('provider_id', provider.id).neq('status', 'cancelled')
+      .gt('scheduled_date', new Date(scheduled.getTime() - hora).toISOString())
+      .lt('scheduled_date', new Date(scheduled.getTime() + hora).toISOString());
+    if (cercaError) throw new Error(cercaError.message);
+    const ocupada = (cerca ?? []).some(o =>
+      o.payment_status !== 'pending' ||
+      (o.client_id !== caller.id && Date.now() - Date.parse(o.created_at) < 30 * 60_000));
+    if (ocupada) throw new HttpError(409, 'Esa hora se acaba de ocupar. Regresa y elige otra.');
+  }
 
   const service = [
     ...names,

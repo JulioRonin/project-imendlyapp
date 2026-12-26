@@ -191,6 +191,7 @@ export function AuthSheet({
             <div>
               <label className={LABEL} htmlFor="as-lpass">Contraseña</label>
               <input id="as-lpass" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" className={INPUT} />
+              <Link href="/restablecer" className="inline-block mt-2.5 ml-1 text-[13px] font-semibold text-ink underline underline-offset-2">Olvidé mi contraseña</Link>
             </div>
             {error && <p className="p-3.5 rounded-[1.1rem] bg-rose/15 text-error text-[12.5px] font-semibold text-center">{error}</p>}
             <button

@@ -69,7 +69,7 @@ export default function TableroProveedorPage() {
 
       const { data: offs } = await supabase
         .from('project_offers')
-        .select('id, project_id, offer_type, amount, amount_max, message, status, created_at, projects ( display_id, title, category, zone, status )')
+        .select('id, project_id, offer_type, amount, amount_max, message, status, created_at, projects!project_offers_project_id_fkey ( display_id, title, category, zone, status )')
         .eq('provider_id', user.id)
         .order('created_at', { ascending: false });
       setMyOffers(offs || []);

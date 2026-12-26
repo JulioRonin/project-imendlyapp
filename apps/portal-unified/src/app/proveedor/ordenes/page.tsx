@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import { Avatar } from '@i-mendly/shared/components/Avatar';
 import { supabase } from '../../../lib/supabase';
+import { ContactoOrden } from '@/components/ContactoOrden';
+import { fechaHora } from '@/lib/agenda';
 import { OrderActions } from '@/components/provider/OrderActions';
 import { formatMxn } from '@/lib/pricing';
 
@@ -80,7 +82,7 @@ export default function OrdersPage() {
 
         const { data, error } = await supabase
           .from('orders')
-          .select('*, clients:users!orders_client_id_fkey(full_name, avatar_url)')
+          .select('*, clients:users!orders_client_id_fkey(full_name, avatar_url, phone)')
           .eq('provider_id', user.id)
           .order('created_at', { ascending: false });
 
@@ -112,6 +114,7 @@ export default function OrdersPage() {
           case 'pending':
               return <span className={`${base} bg-primary-light text-primary-deep`}>Por confirmar</span>;
           case 'scheduled':
+              return <span className={`${base} bg-primary-light text-primary-deep`}>Agendada</span>;
           case 'in_progress':
               return <span className={`${base} bg-primary-light text-primary-deep`}>En progreso</span>;
           case 'completed':
@@ -141,6 +144,7 @@ export default function OrdersPage() {
   const TABS = [
     { id: 'all', label: 'Todas' },
     { id: 'pending', label: 'Por confirmar' },
+    { id: 'scheduled', label: 'Agendadas' },
     { id: 'in_progress', label: 'En progreso' },
     { id: 'completed', label: 'Completadas' },
     { id: 'cancelled', label: 'Canceladas' },
@@ -314,8 +318,8 @@ export default function OrdersPage() {
                                 </div>
                                 <h2 className="mt-1.5 text-[24px] md:text-[28px] font-semibold tracking-tight leading-tight text-ink">{selectedOrder.service_requested}</h2>
                                 <p className="mt-1.5 text-[13px] font-medium text-muted flex items-center gap-2 flex-wrap">
-                                    {selectedOrder.clients.full_name} · {new Date(selectedOrder.created_at).toLocaleDateString('es-MX')}
-                                    <span className="inline-flex items-center gap-1"><MapPin size={12} className="text-primary-deep" /> {selectedOrder.address}</span>
+                                    {selectedOrder.clients.full_name} · {selectedOrder.scheduled_date ? <strong className="font-bold text-ink">{fechaHora(selectedOrder.scheduled_date)}</strong> : 'Fecha por acordar con el cliente'}
+                                    <span className="inline-flex items-center gap-1"><MapPin size={12} className="text-primary-deep" /> {selectedOrder.address || 'El cliente aún no agrega su dirección'}</span>
                                 </p>
                             </div>
                         </div>
@@ -355,6 +359,11 @@ export default function OrdersPage() {
                                 </div>
                             ))}
                         </div>
+                    </div>
+
+                    {/* Contacto con el cliente */}
+                    <div className="mt-6">
+                        <ContactoOrden order={selectedOrder} phone={selectedOrder.clients.phone} nombre={selectedOrder.clients.full_name} />
                     </div>
 
                     {/* Acciones y dinero de la orden */}

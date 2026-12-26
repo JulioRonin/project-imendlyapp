@@ -146,6 +146,7 @@ export default function ProfessionalLoginPage() {
                 required
                 className="w-full h-14 px-5 bg-sand rounded-[1.25rem] border-0 text-[15px] font-semibold text-ink placeholder:text-faint placeholder:font-medium outline-none focus:ring-2 focus:ring-primary/30"
               />
+              <Link href="/restablecer" className="inline-block mt-2.5 ml-1 text-[13px] font-semibold text-ink underline underline-offset-2">Olvidé mi contraseña</Link>
             </div>
             <button
               type="submit"

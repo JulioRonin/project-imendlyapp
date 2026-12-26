@@ -43,9 +43,13 @@ async function stripeCustomerFor(userId: string): Promise<string> {
   const { data: row } = must(await db().from('billing_customers').select('stripe_customer_id').eq('user_id', userId).maybeSingle());
   if (row?.stripe_customer_id) return row.stripe_customer_id;
 
-  const { data: user } = await db().from('users').select('email, full_name, phone').eq('id', userId).single();
+  // El correo vive en la cuenta de acceso, no en public.users
+  const [{ data: user }, { data: cuenta }] = await Promise.all([
+    db().from('users').select('full_name, phone').eq('id', userId).single(),
+    db().auth.admin.getUserById(userId),
+  ]);
   const customer = await stripe().customers.create(
-    { email: user?.email ?? undefined, name: user?.full_name ?? undefined, phone: user?.phone ?? undefined, metadata: { user_id: userId } },
+    { email: cuenta?.user?.email ?? undefined, name: user?.full_name ?? undefined, phone: user?.phone ?? undefined, metadata: { user_id: userId } },
     { idempotencyKey: `customer-${userId}` },
   );
   must(await db().from('billing_customers').upsert({ user_id: userId, stripe_customer_id: customer.id }));
